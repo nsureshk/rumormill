@@ -28,6 +28,19 @@ Tapping a villager before picking a rumor shows who they talk to and what they w
 
 Swaps between two villagers of the same type change nothing and aren't counted. From level 2 on, telling anyone the requested version itself never wins. The tests prove all of this by trying every move.
 
+## Two test levels
+
+Added the same day, because six levels already felt repetitive. On levels 2 to 6 the answer is always "tell the person in the middle", so only the words change. In 300 generated levels of each kind, telling the best-connected villagers solved all of those with four villagers and one whisper, 78% with seven villagers and one whisper, and 7% with six villagers and two whispers. The second whisper matters more than the extra characters.
+
+| Level | Request | Kind | Trick | Winning moves |
+| --- | --- | --- | --- | --- |
+| 7 | Stone | Two whispers, six villagers | Exact words for the gossip, milder words for the exaggerator in the opposite corner | 1 of 240 |
+| 8 | Wooden | Rescue: Dov is already saying stone | Block Dov's neighbor, and start your own rumor from Bram | 1 of 160 |
+
+Whispers are handed out first and can be taken back, then they all spread together. If two versions reach someone on the same day, they believe the juicier one, and the game says so when it happens. In a rescue, the player can let the bad rumor spread alone to see what it does.
+
+**If these feel different from the first six,** the next version keeps two one-whisper levels as a warm-up, then mixes two whispers, swaps and rescues, and brings in the baker story.
+
 ## Approaches considered
 
 | Approach | Trade-off |
@@ -43,4 +56,4 @@ Swaps between two villagers of the same type change nothing and aren't counted. 
 
 ## Not in this version
 
-Saved progress, seals, hints, a level menu, the daily puzzle, sharing, two whispers, other villager types and other stories.
+Saved progress, seals, hints, a level menu, the daily puzzle, sharing, other villager types and other stories.

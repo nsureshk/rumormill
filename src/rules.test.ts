@@ -15,7 +15,7 @@ test('each type passes on its own version', () => {
 });
 
 test('spreads one neighbor per day and tells nobody twice', () => {
-  assert.deepEqual(spread(links, gossips, 1, 2), [
+  assert.deepEqual(spread(links, gossips, [{ who: 1, step: 2 }]), [
     [{ who: 1, from: null, step: 2 }],
     [{ who: 0, from: 1, step: 2 }, { who: 2, from: 1, step: 2 }],
     [{ who: 3, from: 2, step: 2 }],
@@ -23,12 +23,12 @@ test('spreads one neighbor per day and tells nobody twice', () => {
 });
 
 test('an exaggerator believes what they hear but says one step juicier', () => {
-  const told = spread(links, ['exaggerator', 'gossip', 'gossip', 'gossip'], 0, 1).flat();
+  const told = spread(links, ['exaggerator', 'gossip', 'gossip', 'gossip'], [{ who: 0, step: 1 }]).flat();
   assert.deepEqual(told.map(({ step }) => step), [1, 2, 2, 2]);
 });
 
 test('a silent exaggerator ends the rumor', () => {
-  const told = spread(links, ['liar', 'gossip', 'exaggerator', 'liar'], 1, 3).flat();
+  const told = spread(links, ['liar', 'gossip', 'exaggerator', 'liar'], [{ who: 1, step: 3 }]).flat();
   assert.deepEqual(told.map(({ who }) => who), [1, 0, 2]);
 });
 
@@ -41,4 +41,18 @@ test('a rumor comes true only when more than half believe the same version', () 
 test('exactly half is not enough', () => {
   assert.equal(comesTrue(2, 4), false);
   assert.equal(comesTrue(3, 4), true);
+});
+
+test('two whispers start on the same day and share out the village', () => {
+  assert.deepEqual(spread(links, gossips, [{ who: 0, step: 1 }, { who: 3, step: 3 }]), [
+    [{ who: 0, from: null, step: 1 }, { who: 3, from: null, step: 3 }],
+    [{ who: 1, from: 0, step: 1 }, { who: 2, from: 3, step: 3 }],
+  ]);
+});
+
+test('when two versions arrive on the same day, the juicier one wins', () => {
+  const meet = [{ who: 1, from: 2, step: 2, over: 1 }];
+  const around = [[0, 1], [2, 1]] as const;
+  assert.deepEqual(spread(around, gossips, [{ who: 0, step: 1 }, { who: 2, step: 2 }])[1], meet);
+  assert.deepEqual(spread(around, gossips, [{ who: 2, step: 2 }, { who: 0, step: 1 }])[1], meet);
 });

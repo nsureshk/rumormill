@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import * as art from './art';
 import { createEdges, createPainter } from './watercolor';
-import type { MapName } from './levels';
+import { MAPS, type MapName } from './levels';
+import type { Whisper } from './rules';
 
 // The village is one painting cut into layers. Each layer is scaled by its distance, so the
 // painting lines up exactly from where the camera sits.
@@ -15,11 +16,15 @@ const HALF_FOV = Math.tan(THREE.MathUtils.degToRad(15));
 const unit = (z: number) => ((CAMERA_Z - z) * 2 * HALF_FOV) / VIEW_HEIGHT;
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x * unit(z), (y - CENTER_Y) * unit(z), z);
 
-type Spot = { x: number; y: number };
+type Spot = { x: number; y: number; aside?: number }; // aside: the note floats this far to the side, clear of the label above
+const SIX: readonly Spot[] = [{ x: -17, y: 40 }, { x: -17, y: 24, aside: 6.2 }, { x: -5.7, y: 31.5 }, { x: 5.7, y: 31.5 }, { x: 17, y: 40 }, { x: 17, y: 24, aside: -6.2 }];
 const SPOTS: Record<MapName, readonly Spot[]> = {
   line: [{ x: -17, y: 28.5 }, { x: -5.8, y: 32 }, { x: 6, y: 31.2 }, { x: 17, y: 28.5 }],
   star: [{ x: -5.7, y: 24.5 }, { x: -17, y: 31 }, { x: 5.8, y: 33 }, { x: 17, y: 30 }], // the middle seat stands in front
+  ring: SIX,
+  hook: SIX,
 };
+const sizeOf = (map: MapName) => (SPOTS[map].length > 4 ? 0.78 : 1);
 const depth = (y: number) => 2.6 - y / 100; // nearer villagers overlap those behind
 const HEAD = 19; // note height above the feet
 const BRIDGE_Z = -4;
@@ -74,11 +79,13 @@ export function createScene(canvas: HTMLCanvasElement) {
   bridge.visible = true;
   let bridgeBorn = -10;
 
-  const paths = { line: layer(art.linePath(SPOTS.line), 1.7), star: layer(art.starPath(SPOTS.star), 1.7) };
+  const paths = (Object.keys(MAPS) as MapName[]).map((map) => ({ map, mesh: layer(art.footpath(SPOTS[map], MAPS[map]), 1.7) }));
+  let size = 1; // villagers shrink a little when there are six
 
   const people = art.people.map((make) => {
+    const start: Spot = { x: 0, y: 0 };
     const shadow = place(art.shadow(), 0, 0, 2);
-    return { shadow, body: place(make(), 0, 0, 2), spot: { x: 0, y: 0 }, to: { x: 0, y: 0 }, hopped: -10 };
+    return { shadow, body: place(make(), 0, 0, 2), spot: { ...start }, to: start, hopped: -10 };
   });
 
   const noteArt = art.notes.map((make) => {
@@ -94,7 +101,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   const timer = new THREE.Timer();
   timer.connect(document);
   let now = 0;
-  const headOf = ({ to }: (typeof people)[number]) => at(to.x, to.y + HEAD, depth(to.y) + 0.1);
+  const headOf = ({ to }: (typeof people)[number]) => at(to.x + (to.aside ?? 0), to.y + (to.aside ? 12 : HEAD * size), depth(to.y) + 0.1);
 
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -130,10 +137,10 @@ export function createScene(canvas: HTMLCanvasElement) {
       const z = depth(spot.y);
       const hop = still.matches ? 0 : Math.sin(Math.min((now - hopped) / 0.45, 1) * Math.PI) * 2.4;
       body.position.copy(at(spot.x, spot.y + hop, z));
-      body.scale.set(unit(z), unit(z) * (still.matches ? 1 : 1 + Math.sin(now * 2 + i * 1.7) * 0.012), 1);
+      body.scale.set(unit(z) * size, unit(z) * size * (still.matches ? 1 : 1 + Math.sin(now * 2 + i * 1.7) * 0.012), 1);
       body.renderOrder = z;
       shadow.position.copy(at(spot.x, spot.y, z));
-      shadow.scale.setScalar(unit(z));
+      shadow.scale.setScalar(unit(z) * size);
       shadow.renderOrder = z - 0.001;
     });
     for (const { mesh, from, to, born } of flying) {
@@ -164,6 +171,15 @@ export function createScene(canvas: HTMLCanvasElement) {
     bridgeBorn = now;
   }
 
+  function addNote(step: number, who: number, from: THREE.Vector3) {
+    const { cut, map } = noteArt[step];
+    const to = headOf(people[who]);
+    const mesh = place(cut, 0, 0, to.z, 0, 0, map);
+    mesh.scale.multiplyScalar(size);
+    mesh.renderOrder = 6;
+    flying.push({ mesh, from, to, born: now });
+  }
+
   return {
     onFrame(callback: () => void) {
       onFrame = callback;
@@ -175,14 +191,15 @@ export function createScene(canvas: HTMLCanvasElement) {
         p.project(camera);
         return { x: ((p.x + 1) / 2) * canvas.clientWidth, y: ((1 - p.y) / 2) * canvas.clientHeight };
       };
-      const a = toScreen(at(x - 5, y + 17, z));
-      const b = toScreen(at(x + 5, y, z));
+      const a = toScreen(at(x - 5 * size, y + 17 * size, z));
+      const b = toScreen(at(x + 5 * size, y, z));
       return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
     },
     /** Puts each villager in their seat. `walk` lets them get there on foot. */
     seat(map: MapName, seats: readonly number[], walk: boolean) {
-      paths.line.visible = map === 'line';
-      paths.star.visible = map === 'star';
+      for (const path of paths) path.mesh.visible = path.map === map;
+      size = sizeOf(map);
+      people.forEach(({ body, shadow }, who) => (body.visible = shadow.visible = seats.includes(who)));
       seats.forEach((who, i) => {
         people[who].to = SPOTS[map][i];
         if (!walk) people[who].spot = { ...SPOTS[map][i] };
@@ -190,11 +207,12 @@ export function createScene(canvas: HTMLCanvasElement) {
     },
     /** A note flies to `who` from another villager, or from off screen. */
     tell(step: number, who: number, from: number | null) {
-      const { cut, map } = noteArt[step];
-      const to = headOf(people[who]);
-      const mesh = place(cut, 0, 0, to.z, 0, 0, map);
-      mesh.renderOrder = 6;
-      flying.push({ mesh, from: from === null ? new THREE.Vector3(0, -2.5, CAMERA_Z - 7) : headOf(people[from]), to, born: now });
+      addNote(step, who, from === null ? new THREE.Vector3(0, -2.5, CAMERA_Z - 7) : headOf(people[from]));
+    },
+    /** Shows only these notes, waiting over their villagers. */
+    hold(whispers: readonly Whisper[]) {
+      clearNotes();
+      for (const { who, step } of whispers) addNote(step, who, headOf(people[who]));
     },
     hop(who: number) {
       people[who].hopped = now;

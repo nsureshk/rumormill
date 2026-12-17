@@ -1,9 +1,12 @@
-import type { Kind, Link } from './rules';
+import type { Kind, Link, Whisper } from './rules';
 
-// Links join seats. Seat 0 of a star is the middle.
-const MAPS = {
+// Links join seats. Seat 0 of a star is the middle. In ring and hook, seats 0 to 5 are
+// top left, bottom left, middle left, middle right, top right and bottom right.
+export const MAPS = {
   line: [[0, 1], [1, 2], [2, 3]],
   star: [[0, 1], [0, 2], [0, 3]],
+  ring: [[0, 2], [1, 2], [2, 3], [3, 4], [3, 5], [1, 5]],
+  hook: [[0, 2], [1, 2], [2, 3], [3, 4], [1, 5]],
 } as const;
 export type MapName = keyof typeof MAPS;
 
@@ -16,9 +19,11 @@ export type Level = {
   map: MapName;
   seats: readonly number[]; // which villager stands in each seat
   swap?: true;
+  whispers?: 2; // one unless it says so
+  loose?: Whisper; // a rumor that is already out, from someone who won't listen
 };
 
-export const villagers: readonly string[] = ['Ada', 'Bram', 'Cleo', 'Dov'];
+export const villagers: readonly string[] = ['Ada', 'Bram', 'Cleo', 'Dov', 'Edda', 'Finn'];
 export const rumors: readonly string[] = ['straw', 'wooden', 'stone', 'solid gold'];
 export const endings: readonly string[] = [
   'The bridge is straw. The goats are delighted. The bridge was delicious.',
@@ -63,6 +68,18 @@ export const levels: readonly Level[] = [
     why: 'The goats have asked very nicely.',
     hint: 'Three exaggerators and one liar. You can swap two villagers before you whisper.',
     goal: 0, kinds: ['exaggerator', 'exaggerator', 'exaggerator', 'liar'], map: 'star', seats: [1, 0, 2, 3], swap: true,
+  },
+  {
+    request: 'The village wants a stone bridge.',
+    why: 'The new statue weighs more than the bakery.',
+    hint: 'You have two whispers this time, and they spread together.',
+    goal: 2, kinds: ['liar', 'exaggerator', 'gossip', 'exaggerator', 'exaggerator', 'hermit'], map: 'ring', seats: [2, 0, 1, 5, 4, 3], whispers: 2,
+  },
+  {
+    request: 'Talk the village down to a wooden bridge.',
+    why: 'Dov says it’s stone, and nobody can afford stone.',
+    hint: 'Dov’s rumor spreads at the same time as yours. Head it off with two whispers.',
+    goal: 1, kinds: ['liar', 'exaggerator', 'exaggerator', 'gossip', 'gossip', 'gossip'], map: 'hook', seats: [2, 0, 1, 5, 4, 3], whispers: 2, loose: { who: 3, step: 2 },
   },
 ];
 

@@ -567,6 +567,8 @@ const smile = (c: Ctx, head: number, color: string) =>
 const ADA = { skin: '#f6d3b3', coat: '#cf5f55', width: 4.3, height: 12 };
 const BRAM = { skin: '#c98f68', coat: '#5a7fae', width: 3.2, height: 14.6 };
 const CLEO = { skin: '#a06b4c', coat: '#eab04d', width: 3.8, height: 12.6 };
+const EDDA = { skin: '#eebd98', coat: '#9a8fca', width: 4.1, height: 12.2 };
+const FINN = { skin: '#d9a27c', coat: '#5fa09a', width: 3.5, height: 13.4 };
 const DOV = { skin: '#f5cba6', coat: '#8fae70', width: 4.8, height: 11.4 };
 
 export const people = [
@@ -660,6 +662,56 @@ export const people = [
     strokes(c, '#544d6c', 0.2, [-2.3, h + 1.2, 0.2, h + 1.35, 3.4, h + 1.15], [0.2, h + 3, 0.5, h + 1.5]);
     strokes(c, '#96573a', 0.75, [-1.6, h - 1.3, -0.7, h - 0.9, 0, h - 1.05, 0.7, h - 0.9, 1.6, h - 1.3]);
   }),
+  // Edda: a cloud of curls, and the cat
+  person(EDDA, (c, h) => {
+    const r = random(23);
+    for (let i = 0; i < 46; i++) {
+      const a = r() * Math.PI * 2, d = 2 + r() * 1.5;
+      oval(c, pick(r, ['#a8552f', '#c06a3a', '#d98a4e']), Math.cos(a) * d * 1.1, h + 0.5 + Math.sin(a) * d, 0.95);
+    }
+  }, (c, h) => {
+    const r = random(29);
+    for (let i = 0; i < 17; i++) { // curls over the forehead
+      const a = 0.25 + (i / 16) * (Math.PI - 0.5);
+      oval(c, pick(r, ['#b25f34', '#cc7841', '#dc9256']), Math.cos(a) * 2.3, h + 0.35 + Math.sin(a) * 2, 0.72);
+    }
+    poly(c, '#f6ead0', -1.9, h - 2.2, 1.9, h - 2.2, 1.3, h - 3.3, 0, h - 3.7, -1.3, h - 3.3); // collar
+    oval(c, '#8f9099', 0.1, h - 5.9, 2.3, 1.5); // cat
+    strokes(c, '#8f9099', 0.6, [2, h - 6.4, 3.3, h - 7.4, 3.5, h - 9]);
+    oval(c, '#9d9ea8', -1.5, h - 4.7, 1.25, 1.1);
+    poly(c, '#9d9ea8', -2.6, h - 4.5, -2.5, h - 2.9, -1.7, h - 3.8);
+    poly(c, '#9d9ea8', -1.3, h - 3.8, -0.5, h - 2.9, -0.4, h - 4.5);
+    strokes(c, '#6d6e79', 0.22, [0.2, h - 4.6, 0.1, h - 5.8], [1, h - 4.8, 0.9, h - 6], [1.7, h - 5.2, 1.6, h - 6.2]);
+    for (const x of [-1.9, -1.1]) oval(c, '#3a2b3c', x, h - 4.6, 0.17, 0.22);
+    oval(c, '#d98a86', -1.5, h - 5, 0.16, 0.12);
+    strokes(c, '#857ab8', 1.3, [-1.9, h - 3.6, -3, h - 5.6, -1.6, h - 6.9], [1.9, h - 3.6, 3, h - 5.6, 1.4, h - 6.9]);
+    for (const x of [-1.1, 0.9]) oval(c, EDDA.skin, x, h - 7, 0.6);
+    smile(c, h, '#a04a44');
+  }),
+  // Finn: yellow rain hat, gray beard, today's catch
+  person(FINN, (c, h) => poly(c, '#d8a52e', -3.4, h - 1.6, -2.4, h + 1.6, 2.4, h + 1.6, 3.4, h - 1.6), (c, h) => {
+    poly(c, '#d9d7dc', -2.25, h - 0.2, -1.2, h - 0.7, 0, h - 0.5, 1.2, h - 0.7, 2.25, h - 0.2, 1.8, h - 2.4, 0, h - 3.1, -1.8, h - 2.4); // beard
+    strokes(c, '#b3b0bd', 0.15, [-1.1, h - 1.3, -0.9, h - 2.3], [0, h - 1.5, 0, h - 2.7], [1.1, h - 1.3, 0.9, h - 2.3]);
+    strokes(c, '#b5665a', 0.2, [-0.45, h - 1.1, 0, h - 1.2, 0.45, h - 1.1]);
+    c.beginPath(); // hat
+    c.moveTo(-3.9, h + 0.6);
+    c.quadraticCurveTo(-2.6, h + 1.4, -2.2, h + 2);
+    c.quadraticCurveTo(-1.8, h + 4.1, 0, h + 4.1);
+    c.quadraticCurveTo(1.8, h + 4.1, 2.2, h + 2);
+    c.quadraticCurveTo(2.6, h + 1.4, 3.9, h + 0.6);
+    c.quadraticCurveTo(0, h + 1.7, -3.9, h + 0.6);
+    c.fillStyle = '#f3c544';
+    c.fill();
+    strokes(c, '#c8932c', 0.22, [-2.2, h + 2, 0, h + 2.25, 2.2, h + 2], [0, h + 4, 0.1, h + 2.4]);
+    for (const y of [3.6, 5.3, 7]) oval(c, '#f3e3b6', -0.5, y, 0.26); // buttons
+    strokes(c, '#4f8f8a', 1.4, [1.7, h - 3, 3, h - 4.9, 4, h - 5.2]);
+    oval(c, FINN.skin, 4.3, h - 5.1, 0.6);
+    strokes(c, '#8a7a72', 0.14, [4.4, h - 5.2, 4.5, h - 6.4]);
+    oval(c, '#8fb0c9', 4.5, h - 8, 0.85, 1.7); // fish
+    poly(c, '#7597b6', 4.5, h - 9.4, 3.7, h - 10.7, 5.3, h - 10.7);
+    oval(c, '#e6eef0', 4.25, h - 8.1, 0.4, 1.1);
+    oval(c, '#3a2b3c', 4.7, h - 7, 0.16);
+  }),
 ];
 
 /** The shade each villager stands in. */
@@ -667,21 +719,19 @@ export const shadow = () =>
   paint(-7, -1.8, 7, 1.8, (c) => drop(c, '#3f6a66', 0.5, 0, 6.2, 1.5, 'cc'), 16, 0.6, 0.3);
 
 /** Trodden earth between villagers who talk to each other. */
-const footpath = (seats: readonly Spot[], links: readonly (readonly [number, number, number])[]) =>
-  paint(-24, 12, 24, 38, (c) => {
+export const footpath = (seats: readonly { x: number; y: number }[], links: readonly (readonly [number, number])[]) =>
+  paint(-24, 12, 24, 44, (c) => {
     for (const [color, width] of [['#b99a63', 2.3], ['#ecd9a8', 1.6]] as const) {
       c.strokeStyle = color;
       c.lineWidth = width;
-      for (const [a, b, sag] of links) {
+      for (const [a, b] of links) {
         const A = seats[a], B = seats[b];
+        const bend = Math.abs(A.x - B.x) > 20 ? 8 : 1; // long paths swing out in front of whoever is between
         c.beginPath();
         c.moveTo(A.x, A.y);
-        c.quadraticCurveTo((A.x + B.x) / 2, (A.y + B.y) / 2 - sag, B.x, B.y);
+        c.quadraticCurveTo((A.x + B.x) / 2, (A.y + B.y) / 2 - bend, B.x, B.y);
         c.stroke();
       }
       for (const { x, y } of seats) oval(c, color, x, y, 3.4 + width / 2, 0.7 + width / 2);
     }
   }, 20, 0.5, 0.2);
-type Spot = { x: number; y: number };
-export const linePath = (seats: readonly Spot[]) => footpath(seats, [[0, 1, 2], [1, 2, 2], [2, 3, 2]]);
-export const starPath = (seats: readonly Spot[]) => footpath(seats, [[0, 1, 1], [0, 2, 1], [0, 3, 8]]);
