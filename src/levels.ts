@@ -1,12 +1,13 @@
 import type { Kind, Link, Whisper } from './rules';
 
-// Links join seats. Seat 0 of a star is the middle. In ring and hook, seats 0 to 5 are
+// Links join seats. Seat 0 of a star is the middle. In the rest, seats 0 to 5 are
 // top left, bottom left, middle left, middle right, top right and bottom right.
 export const MAPS = {
   line: [[0, 1], [1, 2], [2, 3]],
   star: [[0, 1], [0, 2], [0, 3]],
   ring: [[0, 2], [1, 2], [2, 3], [3, 4], [3, 5], [1, 5]],
   hook: [[0, 2], [1, 2], [2, 3], [3, 4], [1, 5]],
+  horseshoe: [[0, 2], [1, 2], [1, 5], [3, 5], [3, 4]],
 } as const;
 export type MapName = keyof typeof MAPS;
 
@@ -83,15 +84,39 @@ export const levels: readonly Level[] = [
     goal: 1, kinds: ['liar', 'exaggerator', 'exaggerator', 'gossip', 'gossip', 'gossip'], map: 'hook', seats: [2, 0, 1, 5, 4, 3], whispers: 2, loose: { who: 3, step: 2 },
   },
   {
+    request: 'The village wants a straw bridge.',
+    why: 'The goats are back, and they’ve brought friends.',
+    hint: 'This time, you don’t know who’s who, but the clues give it away. Neighbors share a footpath. Tap a villager to pencil in a guess.',
+    goal: 0, kinds: ['liar', 'gossip', 'gossip', 'exaggerator'], map: 'star', seats: [0, 1, 2, 3],
+    clues: [
+      'Dov heard wooden and said stone.',
+      'Ada stands next to the exaggerator.',
+      'Bram does not stand next to a gossip.',
+    ],
+  },
+  {
     request: 'The village wants its wooden bridge back.',
     why: 'Nobody dares put a cart on the grand stone one.',
-    hint: 'This time, you don’t know who’s who. Neighbors share a footpath. Tap a villager to pencil in a guess.',
+    hint: 'Same idea, bigger village. Work out who’s who, then whisper.',
     goal: 1, kinds: ['hermit', 'exaggerator', 'exaggerator', 'exaggerator', 'gossip', 'liar'], map: 'ring', seats: [4, 5, 1, 0, 2, 3], whispers: 2,
     clues: [
       'The hermit stands next to three people.',
       'Bram stands next to the gossip.',
       'The gossip and the hermit are not neighbors.',
       'The liar stands next to Dov.',
+    ],
+  },
+  {
+    request: 'The village wants a solid gold bridge.',
+    why: 'The treasurer has stopped asking why.',
+    hint: 'The footpaths have changed. Only villagers who share one are neighbors.',
+    goal: 3, kinds: ['liar', 'exaggerator', 'liar', 'gossip', 'hermit', 'exaggerator'], map: 'horseshoe', seats: [3, 0, 5, 2, 1, 4], whispers: 2,
+    clues: [
+      'Finn heard solid gold and told nobody.',
+      'Cleo does not stand next to a liar.',
+      'Either Ada or Dov is the gossip.',
+      'Ada stands next to the hermit.',
+      'The gossip and the hermit are not neighbors.',
     ],
   },
 ];

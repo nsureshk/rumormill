@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cameTrue, spread, type Belief, type Kind, type Whisper } from './rules.ts';
+import { cameTrue, says, spread, type Belief, type Kind, type Whisper } from './rules.ts';
 import { levels, linksFor, trade, villagers, type Level } from './levels.ts';
 
 function outcome({ kinds, map, loose }: Level, seats: readonly number[], whispers: readonly Whisper[]): Belief {
@@ -38,7 +38,9 @@ const answers = [
   ['swap Bram Dov, Dov 3'],
   ['Cleo 2, Dov 1'],
   ['Ada 1, Bram 0'],
+  ['Ada 3'],
   ['Ada 1, Edda 1', 'Cleo 0, Edda 1', 'Cleo 1, Edda 1', 'Dov 0, Edda 1'],
+  ['Cleo 0, Dov 3', 'Cleo 0, Finn 2'],
 ];
 
 test('every level has an answer here', () => assert.equal(levels.length, answers.length));
@@ -53,7 +55,7 @@ test('swap levels have 48 moves that use the swap', () => {
 
 test('two-whisper levels need both whispers', () => {
   const two = levels.filter((level) => level.whispers === 2);
-  assert.deepEqual(two.map((level) => solve(level).tried), [240, 160, 240]);
+  assert.deepEqual(two.map((level) => solve(level).tried), [240, 160, 240, 240]);
   for (const level of two) for (const count of [0, 1]) assert.deepEqual(solve(level, count).wins, []);
 });
 
@@ -65,6 +67,13 @@ test('left alone, the loose rumor comes true', () => {
 
 /** What each clue means, given everyone's type and neighbors. */
 const meaning: Record<string, (kinds: readonly Kind[], next: (who: number) => number[]) => boolean> = {
+  'Dov heard wooden and said stone.': (kinds) => says(kinds[3], 1) === 2,
+  'Ada stands next to the exaggerator.': (kinds, next) => next(0).includes(kinds.indexOf('exaggerator')),
+  'Bram does not stand next to a gossip.': (kinds, next) => next(1).every((who) => kinds[who] !== 'gossip'),
+  'Finn heard solid gold and told nobody.': (kinds) => says(kinds[5], 3) === null,
+  'Cleo does not stand next to a liar.': (kinds, next) => next(2).every((who) => kinds[who] !== 'liar'),
+  'Either Ada or Dov is the gossip.': (kinds) => kinds[0] === 'gossip' || kinds[3] === 'gossip',
+  'Ada stands next to the hermit.': (kinds, next) => next(0).includes(kinds.indexOf('hermit')),
   'The hermit stands next to three people.': (kinds, next) => next(kinds.indexOf('hermit')).length === 3,
   'Bram stands next to the gossip.': (kinds, next) => next(1).includes(kinds.indexOf('gossip')),
   'The gossip and the hermit are not neighbors.': (kinds, next) => !next(kinds.indexOf('gossip')).includes(kinds.indexOf('hermit')),
@@ -79,7 +88,7 @@ function arrangements(cast: readonly Kind[]): Kind[][] {
 
 test('the clues leave one answer, and every clue is needed', () => {
   const hidden = levels.filter((level) => level.clues);
-  assert.equal(hidden.length, 1);
+  assert.equal(hidden.length, 3);
   for (const { kinds, map, seats, clues } of hidden) {
     const links = linksFor(map, seats);
     const next = (who: number) => links.filter((link) => link.includes(who)).map(([a, b]) => (a === who ? b : a));

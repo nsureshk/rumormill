@@ -39,9 +39,9 @@ Added the same day, because six levels already felt repetitive. On levels 2 to 6
 
 Whispers are handed out first and can be taken back, then they all spread together. If two versions reach someone on the same day, they believe the juicier one, and the game says so when it happens. In a rescue, the player can let the bad rumor spread alone to see what it does.
 
-## A test level with clues
+## Levels with clues
 
-Level 9 borrows from the Einstein puzzle. Types are hidden. The player is told the cast (one gossip, three exaggerators, one liar, one hermit) and gets four clues:
+Level 10 borrows from the Einstein puzzle. Types are hidden. The player is told the cast (one gossip, three exaggerators, one liar, one hermit) and gets four clues:
 
 1. The hermit stands next to three people.
 2. Bram stands next to the gossip.
@@ -54,9 +54,19 @@ Exactly one of 120 arrangements fits, and every clue is needed. The request is a
 - After a miss, the types stay hidden. Watching how the rumor changed is extra evidence. Winning reveals everyone.
 - It's the same village as level 7 with the same types in each spot, but four of the six villagers have moved, so level 7 doesn't give it away.
 
+**Levels 9 and 11** came next, because the first player had seen level 10's answer and had missed that it has two whispers. The number of whispers left is now always on screen.
+
+| Level | Villagers | Clues | Arrangements | Clues to combine before anyone is certain | Winning moves |
+| --- | --- | --- | --- | --- | --- |
+| 9 | 4 | 3 | 12 | 2 | 1 of 16 |
+| 10 | 6 | 4 | 120 | 3 | 4 of 240 |
+| 11 | 6, new footpaths | 5 | 180 | 3 | 2 of 240 |
+
+Both new levels include a clue about the rumor rules, such as "Dov heard wooden and said stone". Two types fit each one, so it narrows things down without giving the answer. Answers are in `src/levels.test.ts`.
+
 The other version considered was hiding where people stand instead of their types. It needs a way to move six people around, which is fiddly on a phone.
 
-**If levels 7 to 9 feel different from the first six,** the next version keeps two one-whisper levels as a warm-up, then mixes two whispers, swaps and rescues, and brings in the baker story.
+**If levels 7 to 11 feel different from the first six,** the next version keeps two one-whisper levels as a warm-up, then mixes two whispers, swaps and rescues, and brings in the baker story.
 
 ## Approaches considered
 

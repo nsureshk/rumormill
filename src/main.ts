@@ -73,7 +73,6 @@ const COUNTS = ['no', 'one', 'two', 'three', 'four'];
 
 function showClues() {
   const { clues: lines, kinds } = level();
-  clues.hidden = !lines;
   if (!lines) return;
   const cast = KINDS.map((kind) => ({ kind, n: kinds.filter((k) => k === kind).length })).filter(({ n }) => n);
   $('#cast').textContent = `In the village: ${list.format(cast.map(({ kind, n }) => `${COUNTS[n]} ${kind}${n > 1 ? 's' : ''}`))}.`;
@@ -119,6 +118,7 @@ function show() {
     button.classList.toggle('partner', who === partner);
   });
   tiles.hidden = playing;
+  clues.hidden = playing || !level().clues; // makes room for the story on a phone
   next.hidden = true;
   go.hidden = playing || !level().whispers;
   go.disabled = !out().length;
@@ -157,25 +157,27 @@ function tapVillager(who: number) {
   if (trading) return tradeWith(who);
   if (who === level().loose?.who && chosen !== null) prompt.textContent = `${villagers[who]} won’t listen. Tell someone else.`;
   else if (level().whispers) handOut(who);
-  else if (chosen === null) prompt.textContent = explain(who);
+  else if (chosen === null) consider(who);
   else {
     whispers = [{ who, step: chosen }];
     play();
   }
 }
 
+/** Says what a villager does. If that's hidden, pencils in the next guess first. */
+function consider(who: number) {
+  if (level().clues) {
+    guesses[who] = KINDS[guesses[who] ? KINDS.indexOf(guesses[who]!) + 1 : 0] ?? null;
+    showGuesses();
+  }
+  prompt.textContent = explain(who);
+}
+
 /** Gives a villager one of the level's whispers, or takes it back. */
 function handOut(who: number) {
   const others = whispers.filter((whisper) => whisper.who !== who);
   if (chosen === null) {
-    if (others.length === whispers.length) {
-      if (level().clues) {
-        guesses[who] = KINDS[guesses[who] ? KINDS.indexOf(guesses[who]!) + 1 : 0] ?? null;
-        showGuesses();
-      }
-      prompt.textContent = explain(who);
-      return;
-    }
+    if (others.length === whispers.length) return consider(who);
     whispers = others;
     prompt.textContent = `You take back what you told ${villagers[who]}.`;
   } else if (others.length === level().whispers) {

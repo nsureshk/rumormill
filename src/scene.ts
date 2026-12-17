@@ -23,6 +23,7 @@ const SPOTS: Record<MapName, readonly Spot[]> = {
   star: [{ x: -5.7, y: 24.5 }, { x: -17, y: 31 }, { x: 5.8, y: 33 }, { x: 17, y: 30 }], // the middle seat stands in front
   ring: SIX,
   hook: SIX,
+  horseshoe: SIX,
 };
 const sizeOf = (map: MapName) => (SPOTS[map].length > 4 ? 0.78 : 1);
 const depth = (y: number) => 2.6 - y / 100; // nearer villagers overlap those behind

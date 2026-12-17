@@ -28,7 +28,7 @@ header p { margin: 0.2rem 0; }
 #level { color: var(--rose); font-style: italic; }
 
 /* The painting stays in view while the rest scrolls under it. */
-#stage { position: sticky; z-index: 1; top: 0; flex: none; height: max(min(100vw, 26rem), 40svh); /* a fixed size, so the painting never rescales mid-game */ background: var(--sheet); min-height: 15rem; max-height: 100svh; overflow: hidden; }
+#stage { position: sticky; z-index: 2; top: 0; flex: none; height: max(min(100vw, 26rem), 40svh); /* a fixed size, so the painting never rescales mid-game */ background: var(--sheet); min-height: 15rem; max-height: 100svh; overflow: hidden; }
 html { scroll-padding-top: max(min(100vw, 26rem), 40svh); }
 canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
