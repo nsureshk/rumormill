@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as art from './art';
+import { createEdges, createPainter } from './watercolor';
 import type { Belief, Link } from './rules';
 
 // The village is one painting cut into layers. Each layer is scaled by its distance, so the
@@ -25,22 +26,17 @@ const BRIDGE_Z = -4;
 
 export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); // the page shows past the painted edge
+  const paint = createPainter(renderer);
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog('#f5b89c', 24, 135); // haze: real art gets this for free too
+  scene.fog = new THREE.Fog('#f8e6d2', 24, 190); // far washes are paler
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
 
-  function texture(canvas: HTMLCanvasElement) {
-    const map = new THREE.CanvasTexture(canvas);
-    map.colorSpace = THREE.SRGBColorSpace;
-    return map;
-  }
-
   /** Cutouts pivot on (px, py) in painting units, so they can hop, bob and pop from their base. */
-  function place(cut: art.Cutout, x: number, y: number, z: number, px = 0, py = 0) {
+  function place(cut: art.Cutout, x: number, y: number, z: number, px = 0, py = 0, map = paint(cut)) {
     const geometry = new THREE.PlaneGeometry(cut.x1 - cut.x0, cut.y1 - cut.y0);
     geometry.translate((cut.x0 + cut.x1) / 2 - px, (cut.y0 + cut.y1) / 2 - py, 0);
-    const material = new THREE.MeshBasicMaterial({ map: texture(cut.canvas), transparent: true, depthWrite: false, depthTest: false });
+    const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, depthTest: false });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.copy(at(x, y, z));
     mesh.scale.setScalar(unit(z));
@@ -77,11 +73,12 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
   bridge.visible = true;
   let bridgeBorn = -10;
 
+  for (const { x, y, z } of SPOTS) place(art.shadow(), x, y, z - 0.01);
   const people = art.people.map((make, i) => place(make(), SPOTS[i].x, SPOTS[i].y, SPOTS[i].z));
   const hopped = people.map(() => -10);
 
   // Dotted paths show who talks to whom.
-  const dotMap = texture(art.dot().canvas);
+  const dotMap = new THREE.CanvasTexture(art.dot().canvas);
   function points(positions: THREE.Vector3[], size: number, color: string, order: number) {
     const material = new THREE.PointsMaterial({ map: dotMap, size, color, transparent: true, depthWrite: false, depthTest: false });
     const mesh = new THREE.Points(new THREE.BufferGeometry().setFromPoints(positions), material);
@@ -93,15 +90,21 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     links.flatMap(([a, b]) => Array.from({ length: 7 }, (_, i) => {
       const t = 0.2 + i * 0.1, A = SPOTS[a], B = SPOTS[b];
       return at(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t - Math.sin(t * Math.PI) * 1.2, A.z + (B.z - A.z) * t);
-    })), 0.3, '#fff0c4', 1.7);
+    })), 0.42, '#fffdf5', 1.7);
 
   // Drifting lights at many distances fill the air between the layers.
   const random = (from: number, to: number) => from + Math.random() * (to - from);
-  const lights = points(Array.from({ length: 46 }, () => at(random(-60, 60), random(24, 66), random(-14, 9))), 0.16, '#ffe9a8', 5);
+  const lights = points(Array.from({ length: 46 }, () => at(random(-60, 60), random(24, 66), random(-14, 9))), 0.15, '#fffdf2', 5);
 
-  const noteArt = art.notes.map((make) => make());
+  const noteArt = art.notes.map((make) => {
+    const cut = make();
+    return { cut, map: paint(cut) };
+  });
   type Note = { mesh: ReturnType<typeof place>; from: THREE.Vector3; to: THREE.Vector3; born: number };
   let flying: Note[] = [];
+
+  const edges = createEdges();
+  scene.add(edges);
 
   const timer = new THREE.Timer();
   timer.connect(document);
@@ -128,6 +131,7 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     if (!w || !h) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h, false);
+    edges.material.uniforms.size.value.set(w, h);
     // A short stage shows the bottom of the painting instead of shrinking all of it.
     const height = Math.max((MIN_HALF_WIDTH * 2 * h) / w, Math.min(VIEW_HEIGHT, h / MIN_UNIT));
     const full = Math.max(VIEW_HEIGHT, height);
@@ -185,7 +189,6 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     for (const { mesh } of flying) {
       scene.remove(mesh);
       mesh.geometry.dispose();
-      mesh.material.map?.dispose();
       mesh.material.dispose();
     }
     flying = [];
@@ -199,7 +202,7 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
   }
 
   function addNote(step: number, who: number, from = headOf(who)) {
-    const mesh = place(noteArt[step], SPOTS[who].x, SPOTS[who].y + HEAD, SPOTS[who].z + 0.1);
+    const mesh = place(noteArt[step].cut, SPOTS[who].x, SPOTS[who].y + HEAD, SPOTS[who].z + 0.1, 0, 0, noteArt[step].map);
     mesh.renderOrder = 6;
     flying.push({ mesh, from, to: headOf(who), born: now });
   }
