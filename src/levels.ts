@@ -85,7 +85,7 @@ export const levels: readonly Level[] = [
   {
     request: 'The village wants its wooden bridge back.',
     why: 'Nobody dares put a cart on the grand stone one.',
-    hint: 'This time, you don’t know who’s who. Neighbors share a footpath. Tap a villager to pencil in a guess, then whisper twice.',
+    hint: 'This time, you don’t know who’s who. Neighbors share a footpath. Tap a villager to pencil in a guess.',
     goal: 1, kinds: ['hermit', 'exaggerator', 'exaggerator', 'exaggerator', 'gossip', 'liar'], map: 'ring', seats: [4, 5, 1, 0, 2, 3], whispers: 2,
     clues: [
       'The hermit stands next to three people.',

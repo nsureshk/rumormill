@@ -47,6 +47,8 @@ let won = false;
 const level = () => levels[index];
 const links = () => linksFor(level().map, seats);
 const out = () => (level().loose ? [level().loose!, ...whispers] : whispers); // everything spreading from day 0
+const unused = () => (level().whispers ?? 1) - whispers.length;
+const count = (n: number) => `${COUNTS[n]} whisper${n === 1 ? '' : 's'}`;
 const swapped = () => seats !== level().seats;
 
 function open(to: number) {
@@ -120,6 +122,9 @@ function show() {
   next.hidden = true;
   go.hidden = playing || !level().whispers;
   go.disabled = !out().length;
+  go.textContent = go.disabled ? 'Hand out your whispers first' : unused() ? `Let it spread with ${count(unused())} unused` : 'Let it spread';
+  $('#left').hidden = playing;
+  $('#left').textContent = unused() ? `You have ${count(unused())}${whispers.length ? ' left' : ''}.` : 'Both whispers are ready.';
   swap.hidden = playing || !level().swap;
   swap.textContent = swapped() ? 'Undo the swap' : trading ? 'Cancel the swap' : 'Swap two villagers';
 }
@@ -268,7 +273,7 @@ async function play() {
   if (won) people.forEach(({ kind }, who) => (kind.textContent = kinds[who] ?? ''));
   const last = index + 1 === levels.length;
   prompt.textContent = (result === null ? 'Too few people believe the same thing, so no bridge appears.' : endings[result])
-    + (won ? (last ? ' That was the last level!' : ' Just what they asked for!') : ` They asked for ${rumors[goal]}.`);
+    + (won ? (last ? ' That was the last level!' : ' Just what they asked for!') : ` They asked for ${rumors[goal]}.${unused() ? ` You still had ${count(unused())} left.` : ''}`);
   next.textContent = !won ? 'Try again' : last ? 'Play again from level 1' : 'Next level';
   next.hidden = false;
   next.focus({ preventScroll: true });

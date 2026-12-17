@@ -67,6 +67,7 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
 #clues button { display: block; width: 100%; min-height: 2.25rem; padding: 0.2rem 0.3rem; border: 0; border-radius: 0.6rem; background: none; text-align: left; line-height: 1.2; }
 #clues [aria-pressed="true"] { color: var(--ink-soft); text-decoration: line-through; }
 
+#left { margin: 0; text-align: center; font-size: 1.1rem; font-weight: 700; }
 #tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
 #tiles button, #swap, #go, #next {
   min-height: 3rem;
