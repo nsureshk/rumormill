@@ -1,105 +1,158 @@
 import { createScene } from './scene';
-import { spread, comesTrue } from './rules';
-import { endings, goal, links, rumors, villagers } from './level1';
+import { cameTrue, fits, says, type Accusation, type Kind } from './rules';
+import { cases, endings, links, rumors, villagers } from './cases';
+import { accusation, missing, tap, type Column, type Notebook } from './notebook';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+const title = $('h1');
 const prompt = $('#prompt');
-const tiles = $('#tiles');
-const again = $<HTMLButtonElement>('#again');
+const table = $<HTMLTableElement>('#notebook');
+const accuse = $<HTMLButtonElement>('#accuse');
+const next = $<HTMLButtonElement>('#next');
 const fill = $('#fill');
 const count = $('#count');
-const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-const tileButtons = rumors.map((rumor, step) => {
-  const button = document.createElement('button');
-  button.textContent = rumor;
-  button.dataset.step = String(step);
-  button.onclick = () => choose(step);
-  tiles.append(button);
-  return button;
-});
-const villagerButtons = villagers.map((name, who) => {
-  const button = document.createElement('button');
-  button.setAttribute('aria-label', `Whisper to ${name}`);
-  const label = document.createElement('span');
-  label.textContent = name;
-  button.append(label);
-  button.onclick = () => whisper(who);
-  $('#villagers').append(button);
-  return button;
-});
+const INTRO = 'One villager heard it first and told the neighbors. Everyone believes the first version they hear, then passes on their own. Tap a type to see how. Tap a square once to rule it out, twice to choose it.';
+const SYMBOLS = { blank: '', out: '✕', chosen: '●' };
+const MARKS = { blank: 'blank', out: 'ruled out', chosen: 'chosen' };
 
-let chosen: number | null = null;
-
-function choose(step: number | null) {
-  chosen = step;
-  tileButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === step)));
-  prompt.textContent = step === null
-    ? 'Pick a rumor to whisper. Everyone here repeats exactly what they hear.'
-    : `“The bridge ${rumors[step]}.” Now tap who hears it first.`;
+function add<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, text = '') {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  parent.append(element);
+  return element;
 }
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+const labels = villagers.map((name) => {
+  const item = add($('#villagers'), 'li');
+  const slip = add(item, 'div');
+  add(slip, 'b', name);
+  return { item, belief: add(slip, 'span'), kind: add(slip, 'i') };
+});
+
+let index = 0;
+let notebook: Notebook = [];
+let accusations = 0;
+let unchanged = false; // since the last wrong accusation
+let cells: { who: number; column: Column; button: HTMLButtonElement }[] = [];
+
+const beliefText = (who: number) => {
+  const step = cases[index].beliefs[who];
+  return step === null ? 'heard nothing' : rumors[step];
+};
+const truth = () => cameTrue(cases[index].beliefs)!;
 
 function setBelievers(n: number) {
   fill.style.width = `${(n / villagers.length) * 100}%`;
-  count.textContent = `${n} of ${villagers.length} believe it`;
+  count.textContent = `${n} of ${villagers.length} believe it’s ${rumors[truth()]}`;
 }
 
-function lock(locked: boolean) {
-  for (const button of [...tileButtons, ...villagerButtons]) button.disabled = locked;
+function open(to: number) {
+  index = to;
+  notebook = villagers.map(() => ({}));
+  accusations = 0;
+  unchanged = false;
+  const { beliefs } = cases[index];
+  [title.textContent, $('#ending').textContent] = endings[truth()];
+  labels.forEach(({ belief, kind }, who) => {
+    belief.textContent = beliefText(who);
+    kind.textContent = '';
+  });
+  fill.dataset.step = String(truth());
+  setBelievers(beliefs.filter((step) => step === truth()).length);
+  prompt.textContent = INTRO;
+  buildNotebook();
+  table.hidden = accuse.hidden = false;
+  next.hidden = true;
+  scene.openCase(beliefs, truth());
 }
 
-async function whisper(who: number) {
-  if (chosen === null) {
-    prompt.textContent = 'First pick what to say, below.';
-    return;
+function buildNotebook() {
+  const { cast } = cases[index];
+  const kinds = [...new Set(cast)];
+  const head = table.tHead!.rows[0];
+  const body = table.tBodies[0];
+  head.replaceChildren();
+  body.replaceChildren();
+  add(head, 'td');
+  for (const kind of kinds) {
+    const cell = add(head, 'th');
+    cell.scope = 'col';
+    const button = add(cell, 'button', `${capital(kind)} ×${cast.filter((k) => k === kind).length}`);
+    button.onclick = () => (prompt.textContent = explain(kind));
   }
-  const step = chosen;
-  lock(true);
-  fill.dataset.step = String(step);
-  let believers = 0;
-  for (const [day, told] of spread(links, villagers.map(() => 'gossip' as const), who, step).entries()) {
-    prompt.textContent = `Day ${day}: ` + told
-      .map(({ who, from }) => `${from === null ? 'you whisper to' : `${villagers[from]} tells`} ${villagers[who]}`)
-      .join(', ') + '.';
-    for (const { who, from } of told) scene.tell(step, who, from);
-    await wait(750);
-    for (const { who } of told) scene.hop(who);
-    setBelievers((believers += told.length));
-    await wait(1050);
-  }
-  if (comesTrue(believers, villagers.length)) {
-    scene.showBridge(step);
-    prompt.textContent = endings[step];
-  }
-  again.textContent = step === goal ? 'Play again' : 'Try another whisper';
-  tiles.hidden = true;
-  again.hidden = false;
-  again.focus({ preventScroll: true });
+  add(head, 'th', 'Heard it first').scope = 'col';
+  cells = villagers.flatMap((name, who) => {
+    const row = add(body, 'tr');
+    add(row, 'th', name).scope = 'row';
+    return [...kinds, 'first' as const].map((column) => {
+      const button = add(add(row, 'td'), 'button');
+      button.onclick = () => {
+        notebook = tap(notebook, who, column);
+        unchanged = false;
+        showNotebook();
+      };
+      return { who, column, button };
+    });
+  });
+  showNotebook();
 }
 
-again.onclick = () => {
-  scene.reset();
-  setBelievers(0);
-  tiles.hidden = false;
-  again.hidden = true;
-  lock(false);
-  choose(null);
-  tileButtons[0].focus({ preventScroll: true });
+function showNotebook() {
+  for (const { who, column, button } of cells) {
+    const mark = notebook[who][column] ?? 'blank';
+    button.textContent = SYMBOLS[mark];
+    button.dataset.mark = mark;
+    button.setAttribute('aria-label', `${villagers[who]}, ${column === 'first' ? 'heard it first' : column}: ${MARKS[mark]}`);
+  }
+  const problem = unchanged ? 'Change your answer to accuse again' : missing(notebook, cases[index].cast);
+  accuse.disabled = problem !== null;
+  accuse.textContent = problem ?? 'Make your accusation';
+}
+
+const explain = (kind: Kind) => `${capital(kind)}: ` + rumors
+  .map((rumor, step) => {
+    const said = says(kind, step);
+    return `${step ? 'Hears' : 'hears'} ${rumor}, says ${said === null ? 'nothing' : rumors[said]}.`;
+  })
+  .join(' ');
+
+accuse.onclick = () => {
+  const answer = accusation(notebook);
+  accusations++;
+  if (fits(links, cases[index].beliefs, answer)) return solved(answer);
+  unchanged = true;
+  prompt.textContent = `That isn’t how it happened. Accusations so far: ${accusations}.`;
+  showNotebook();
+};
+
+function solved(_answer: Accusation) {
+  table.hidden = accuse.hidden = true;
+  prompt.textContent = `That’s how it happened. Solved ${accusations === 1 ? 'on your first accusation' : `in ${accusations} accusations`}.`;
+  next.textContent = index + 1 < cases.length ? 'Next case' : 'Start again from case 1';
+  next.hidden = false;
+  next.focus();
+}
+
+next.onclick = () => {
+  open((index + 1) % cases.length);
+  scrollTo(0, 0);
+  title.focus();
 };
 
 let scene: ReturnType<typeof createScene>;
 try {
   scene = createScene($<HTMLCanvasElement>('canvas'), links);
-  scene.onFrame(() => villagerButtons.forEach((button, i) => {
+  scene.onFrame(() => labels.forEach(({ item }, i) => {
     const box = scene.boxOf(i);
-    button.style.transform = `translate(${box.x}px, ${box.y}px)`;
-    button.style.width = `${box.width}px`;
-    button.style.height = `${box.height}px`;
+    item.style.transform = `translate(${box.x}px, ${box.y}px)`;
+    item.style.width = `${box.width}px`;
+    item.style.height = `${box.height}px`;
   }));
-  setBelievers(0);
-  choose(null);
+  open(0);
 } catch (error) {
   console.error(error);
-  lock(true);
+  table.hidden = accuse.hidden = $('#bar').hidden = true;
   prompt.textContent = 'This browser can’t draw the village because WebGL is off or unsupported.';
 }

@@ -1,17 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cameTrue, comesTrue, says, spread, type Kind } from './rules.ts';
-import { links, villagers, rumors, goal } from './level1.ts';
+import { links } from './cases.ts';
 
 const gossips: Kind[] = ['gossip', 'gossip', 'gossip', 'gossip'];
-
-test('level 1: 4 of 16 moves win, as in the design notes', () => {
-  let wins = 0;
-  for (let who = 0; who < villagers.length; who++)
-    for (let step = 0; step < rumors.length; step++)
-      if (step === goal && comesTrue(spread(links, gossips, who, step).flat().length, villagers.length)) wins++;
-  assert.equal(wins, 4);
-});
 
 test('each type passes on its own version', () => {
   const row = (kind: Kind) => [0, 1, 2, 3].map((step) => says(kind, step));

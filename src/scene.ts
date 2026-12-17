@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as art from './art';
-import type { Link } from './rules';
+import type { Belief, Link } from './rules';
 
 // The village is one painting cut into layers. Each layer is scaled by its distance, so the
 // painting lines up exactly from the resting camera and only comes apart when the camera moves.
@@ -8,6 +8,7 @@ const CAMERA_Z = 20;
 const VIEW_HEIGHT = 78; // painting units visible top to bottom
 const CENTER_Y = 57;
 const MIN_HALF_WIDTH = 23; // the four villagers must always fit
+const MIN_UNIT = 7.2; // pixels per painting unit, so the villagers' labels never touch
 const HALF_FOV = Math.tan(THREE.MathUtils.degToRad(15));
 const unit = (z: number) => ((CAMERA_Z - z) * 2 * HALF_FOV) / VIEW_HEIGHT;
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x * unit(z), (y - CENTER_Y) * unit(z), z);
@@ -125,11 +126,13 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     if (!w || !h) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    const height = Math.max(VIEW_HEIGHT, (MIN_HALF_WIDTH * 2) / camera.aspect);
-    camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan((HALF_FOV * height) / VIEW_HEIGHT));
-    camera.updateProjectionMatrix();
-    const edge = (height * camera.aspect) / 2;
+    // A short stage shows the bottom of the painting instead of shrinking all of it.
+    const height = Math.max((MIN_HALF_WIDTH * 2 * h) / w, Math.min(VIEW_HEIGHT, h / MIN_UNIT));
+    const full = Math.max(VIEW_HEIGHT, height);
+    const fullHeight = (h * full) / height;
+    camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan((HALF_FOV * full) / VIEW_HEIGHT));
+    camera.setViewOffset(w, fullHeight, 0, fullHeight - h, w, h);
+    const edge = (height * w) / h / 2;
     left.position.x = -edge * unit(8);
     right.position.x = edge * unit(8);
   }
@@ -186,6 +189,19 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     flying = [];
   }
 
+  function setBridge(which: number) {
+    bridge.visible = false;
+    bridge = bridges[which];
+    bridge.visible = true;
+    bridgeBorn = now;
+  }
+
+  function addNote(step: number, who: number, from = headOf(who)) {
+    const mesh = place(noteArt[step], SPOTS[who].x, SPOTS[who].y + HEAD, SPOTS[who].z + 0.1);
+    mesh.renderOrder = 6;
+    flying.push({ mesh, from, to: headOf(who), born: now });
+  }
+
   return {
     onFrame(callback: () => void) {
       onFrame = callback;
@@ -201,11 +217,16 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
       const b = toScreen(at(x + 5, y, z));
       return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
     },
-    /** A note flies to `who` from another villager, or from the player. */
+    /** Shows a case as the player finds it: everyone's belief over their head and the bridge that came true. */
+    openCase(beliefs: readonly Belief[], trueStep: number) {
+      clearNotes();
+      moveCamera(null);
+      setBridge(trueStep);
+      beliefs.forEach((step, who) => step !== null && addNote(step, who));
+    },
+    /** A note flies to `who` from another villager, or from off screen. */
     tell(step: number, who: number, from: number | null) {
-      const mesh = place(noteArt[step], SPOTS[who].x, SPOTS[who].y + HEAD, SPOTS[who].z + 0.1);
-      mesh.renderOrder = 6;
-      flying.push({ mesh, from: from === null ? new THREE.Vector3(0, -2.5, CAMERA_Z - 7) : headOf(from), to: headOf(who), born: now });
+      addNote(step, who, from === null ? new THREE.Vector3(0, -2.5, CAMERA_Z - 7) : headOf(from));
       moveCamera(headOf(who), 4.5);
     },
     hop(who: number) {
@@ -213,15 +234,13 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     },
     showBridge(step: number) {
       clearNotes();
-      bridge.visible = false;
-      bridge = bridges[step];
-      bridge.visible = true;
-      bridgeBorn = now;
+      setBridge(step);
       moveCamera(at(0, 50, BRIDGE_Z), 6);
     },
-    /** Clears the notes but leaves the bridge: whatever came true stays in the picture. */
+    /** Back to before the rumor: no notes, and the bridge still broken. */
     reset() {
       clearNotes();
+      setBridge(bridges.length - 1);
       moveCamera(null);
     },
   };

@@ -3,26 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1b2240">
-  <title>Rumor Mill: Market day</title>
+  <meta name="theme-color" content="#faf4e6">
+  <title>Rumor Mill: The Inquiry</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
   <main>
+    <header>
+      <h1 tabindex="-1">The Inquiry</h1>
+      <p id="ending"></p>
+      <strong>Who started this?</strong>
+    </header>
     <div id="stage">
       <canvas aria-hidden="true"></canvas>
-      <header>
-        <h1>Market day</h1>
-        <p>The bridge is out. Make the village believe it’s <strong>wooden</strong>.</p>
-      </header>
-      <div id="villagers"></div>
+      <ul id="villagers" aria-label="What everyone believes"></ul>
     </div>
     <section id="panel">
-      <p id="prompt" role="status"></p>
-      <div id="tiles" role="group" aria-label="The bridge…"></div>
-      <button id="again" hidden>Whisper again</button>
       <div id="bar"><div id="fill"></div><span id="count"></span></div>
+      <p id="prompt" role="status"></p>
+      <table id="notebook" aria-label="Notebook">
+        <thead><tr></tr></thead>
+        <tbody></tbody>
+      </table>
+      <button id="accuse"></button>
+      <button id="next" hidden></button>
     </section>
   </main>
   <script type="module" src="/src/main.ts"></script>
