@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as art from './art';
 import { createEdges, createPainter } from './watercolor';
-import type { Belief, Link } from './rules';
+import type { MapName } from './levels';
 
 // The village is one painting cut into layers. Each layer is scaled by its distance, so the
 // painting lines up exactly from where the camera sits.
@@ -15,16 +15,16 @@ const HALF_FOV = Math.tan(THREE.MathUtils.degToRad(15));
 const unit = (z: number) => ((CAMERA_Z - z) * 2 * HALF_FOV) / VIEW_HEIGHT;
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x * unit(z), (y - CENTER_Y) * unit(z), z);
 
-const SPOTS = [
-  { x: -17, y: 28.5, z: 2.2 },
-  { x: -5.8, y: 32, z: -0.6 },
-  { x: 6, y: 31.2, z: -0.4 },
-  { x: 17, y: 28.5, z: 2.4 },
-];
+type Spot = { x: number; y: number };
+const SPOTS: Record<MapName, readonly Spot[]> = {
+  line: [{ x: -17, y: 28.5 }, { x: -5.8, y: 32 }, { x: 6, y: 31.2 }, { x: 17, y: 28.5 }],
+  star: [{ x: -5.7, y: 24.5 }, { x: -17, y: 31 }, { x: 5.8, y: 33 }, { x: 17, y: 30 }], // the middle seat stands in front
+};
+const depth = (y: number) => 2.6 - y / 100; // nearer villagers overlap those behind
 const HEAD = 19; // note height above the feet
 const BRIDGE_Z = -4;
 
-export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
+export function createScene(canvas: HTMLCanvasElement) {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); // the page shows past the painted edge
   const paint = createPainter(renderer);
@@ -74,24 +74,12 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
   bridge.visible = true;
   let bridgeBorn = -10;
 
-  for (const { x, y, z } of SPOTS) place(art.shadow(), x, y, z - 0.01);
-  const people = art.people.map((make, i) => place(make(), SPOTS[i].x, SPOTS[i].y, SPOTS[i].z));
-  const hopped = people.map(() => -10);
+  const paths = { line: layer(art.linePath(SPOTS.line), 1.7), star: layer(art.starPath(SPOTS.star), 1.7) };
 
-  // Dotted paths show who talks to whom.
-  const dotMap = new THREE.CanvasTexture(art.dot().canvas);
-  function points(positions: THREE.Vector3[], size: number, color: string, order: number) {
-    const material = new THREE.PointsMaterial({ map: dotMap, size, color, transparent: true, depthWrite: false, depthTest: false });
-    const mesh = new THREE.Points(new THREE.BufferGeometry().setFromPoints(positions), material);
-    mesh.renderOrder = order;
-    scene.add(mesh);
-    return mesh;
-  }
-  points(
-    links.flatMap(([a, b]) => Array.from({ length: 7 }, (_, i) => {
-      const t = 0.2 + i * 0.1, A = SPOTS[a], B = SPOTS[b];
-      return at(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t - Math.sin(t * Math.PI) * 1.2, A.z + (B.z - A.z) * t);
-    })), 0.42, '#fffdf5', 1.7);
+  const people = art.people.map((make) => {
+    const shadow = place(art.shadow(), 0, 0, 2);
+    return { shadow, body: place(make(), 0, 0, 2), spot: { x: 0, y: 0 }, to: { x: 0, y: 0 }, hopped: -10 };
+  });
 
   const noteArt = art.notes.map((make) => {
     const cut = make();
@@ -106,7 +94,7 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
   const timer = new THREE.Timer();
   timer.connect(document);
   let now = 0;
-  const headOf = (i: number) => at(SPOTS[i].x, SPOTS[i].y + HEAD, SPOTS[i].z + 0.1);
+  const headOf = ({ to }: (typeof people)[number]) => at(to.x, to.y + HEAD, depth(to.y) + 0.1);
 
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -135,11 +123,18 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     timer.update();
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
     now += dt;
-    people.forEach((mesh, i) => {
-      const size = unit(SPOTS[i].z);
-      const hop = Math.min((now - hopped[i]) / 0.45, 1);
-      mesh.position.y = at(0, SPOTS[i].y + (still.matches ? 0 : Math.sin(hop * Math.PI) * 2.4), SPOTS[i].z).y;
-      mesh.scale.y = size * (still.matches ? 1 : 1 + Math.sin(now * 2 + i * 1.7) * 0.012);
+    people.forEach(({ body, shadow, spot, to, hopped }, i) => {
+      const step = still.matches ? 1 : 1 - Math.exp(-dt * 7); // walks to a new seat
+      spot.x += (to.x - spot.x) * step;
+      spot.y += (to.y - spot.y) * step;
+      const z = depth(spot.y);
+      const hop = still.matches ? 0 : Math.sin(Math.min((now - hopped) / 0.45, 1) * Math.PI) * 2.4;
+      body.position.copy(at(spot.x, spot.y + hop, z));
+      body.scale.set(unit(z), unit(z) * (still.matches ? 1 : 1 + Math.sin(now * 2 + i * 1.7) * 0.012), 1);
+      body.renderOrder = z;
+      shadow.position.copy(at(spot.x, spot.y, z));
+      shadow.scale.setScalar(unit(z));
+      shadow.renderOrder = z - 0.001;
     });
     for (const { mesh, from, to, born } of flying) {
       const t = still.matches ? 1 : Math.min((now - born) / 0.75, 1);
@@ -169,19 +164,13 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     bridgeBorn = now;
   }
 
-  function addNote(step: number, who: number, from = headOf(who)) {
-    const mesh = place(noteArt[step].cut, SPOTS[who].x, SPOTS[who].y + HEAD, SPOTS[who].z + 0.1, 0, 0, noteArt[step].map);
-    mesh.renderOrder = 6;
-    flying.push({ mesh, from, to: headOf(who), born: now });
-  }
-
   return {
     onFrame(callback: () => void) {
       onFrame = callback;
     },
     /** Villager outline in canvas pixels, for the tap targets. */
     boxOf(i: number) {
-      const { x, y, z } = SPOTS[i];
+      const { x, y } = people[i].spot, z = depth(y);
       const toScreen = (p: THREE.Vector3) => {
         p.project(camera);
         return { x: ((p.x + 1) / 2) * canvas.clientWidth, y: ((1 - p.y) / 2) * canvas.clientHeight };
@@ -190,18 +179,25 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
       const b = toScreen(at(x + 5, y, z));
       return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
     },
-    /** Shows a case as the player finds it: everyone's belief over their head and the bridge that came true. */
-    openCase(beliefs: readonly Belief[], trueStep: number) {
-      clearNotes();
-      setBridge(trueStep);
-      beliefs.forEach((step, who) => step !== null && addNote(step, who));
+    /** Puts each villager in their seat. `walk` lets them get there on foot. */
+    seat(map: MapName, seats: readonly number[], walk: boolean) {
+      paths.line.visible = map === 'line';
+      paths.star.visible = map === 'star';
+      seats.forEach((who, i) => {
+        people[who].to = SPOTS[map][i];
+        if (!walk) people[who].spot = { ...SPOTS[map][i] };
+      });
     },
     /** A note flies to `who` from another villager, or from off screen. */
     tell(step: number, who: number, from: number | null) {
-      addNote(step, who, from === null ? new THREE.Vector3(0, -2.5, CAMERA_Z - 7) : headOf(from));
+      const { cut, map } = noteArt[step];
+      const to = headOf(people[who]);
+      const mesh = place(cut, 0, 0, to.z, 0, 0, map);
+      mesh.renderOrder = 6;
+      flying.push({ mesh, from: from === null ? new THREE.Vector3(0, -2.5, CAMERA_Z - 7) : headOf(people[from]), to, born: now });
     },
     hop(who: number) {
-      hopped[who] = now;
+      people[who].hopped = now;
     },
     showBridge(step: number) {
       clearNotes();

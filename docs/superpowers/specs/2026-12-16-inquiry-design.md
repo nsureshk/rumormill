@@ -1,6 +1,6 @@
 # The Inquiry: design
 
-Dec 16, 2026 · Approved Dec 17, 2026
+Dec 16, 2026 · Approved Dec 17, 2026 · Replaced the same day by [the spreading game](2026-12-17-spreading-design.md)
 
 ## What this is and why
 

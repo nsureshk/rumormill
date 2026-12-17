@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cameTrue, comesTrue, says, spread, type Kind } from './rules.ts';
-import { links } from './cases.ts';
+
+const links = [[0, 1], [1, 2], [2, 3]] as const;
 
 const gossips: Kind[] = ['gossip', 'gossip', 'gossip', 'gossip'];
 
@@ -10,6 +11,7 @@ test('each type passes on its own version', () => {
   assert.deepEqual(row('gossip'), [0, 1, 2, 3]);
   assert.deepEqual(row('exaggerator'), [1, 2, 3, null]);
   assert.deepEqual(row('liar'), [3, 2, 1, 0]);
+  assert.deepEqual(row('hermit'), [null, null, null, null]);
 });
 
 test('spreads one neighbor per day and tells nobody twice', () => {

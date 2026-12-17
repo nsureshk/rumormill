@@ -666,8 +666,22 @@ export const people = [
 export const shadow = () =>
   paint(-7, -1.8, 7, 1.8, (c) => drop(c, '#3f6a66', 0.5, 0, 6.2, 1.5, 'cc'), 16, 0.6, 0.3);
 
-export const dot = () =>
-  paint(-1, -1, 1, 1, (c) => {
-    drop(c, '#ffffff', 0, 0, 1, 1, 'ff');
-    oval(c, '#ffffff', 0, 0, 0.5);
-  }, 32);
+/** Trodden earth between villagers who talk to each other. */
+const footpath = (seats: readonly Spot[], links: readonly (readonly [number, number, number])[]) =>
+  paint(-24, 12, 24, 38, (c) => {
+    for (const [color, width] of [['#b99a63', 2.3], ['#ecd9a8', 1.6]] as const) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      for (const [a, b, sag] of links) {
+        const A = seats[a], B = seats[b];
+        c.beginPath();
+        c.moveTo(A.x, A.y);
+        c.quadraticCurveTo((A.x + B.x) / 2, (A.y + B.y) / 2 - sag, B.x, B.y);
+        c.stroke();
+      }
+      for (const { x, y } of seats) oval(c, color, x, y, 3.4 + width / 2, 0.7 + width / 2);
+    }
+  }, 20, 0.5, 0.2);
+type Spot = { x: number; y: number };
+export const linePath = (seats: readonly Spot[]) => footpath(seats, [[0, 1, 2], [1, 2, 2], [2, 3, 2]]);
+export const starPath = (seats: readonly Spot[]) => footpath(seats, [[0, 1, 1], [0, 2, 1], [0, 3, 8]]);

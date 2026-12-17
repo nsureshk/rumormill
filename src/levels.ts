@@ -1,0 +1,74 @@
+import type { Kind, Link } from './rules';
+
+// Links join seats. Seat 0 of a star is the middle.
+const MAPS = {
+  line: [[0, 1], [1, 2], [2, 3]],
+  star: [[0, 1], [0, 2], [0, 3]],
+} as const;
+export type MapName = keyof typeof MAPS;
+
+export type Level = {
+  request: string;
+  why: string;
+  hint: string;
+  goal: number;
+  kinds: readonly Kind[]; // by villager
+  map: MapName;
+  seats: readonly number[]; // which villager stands in each seat
+  swap?: true;
+};
+
+export const villagers: readonly string[] = ['Ada', 'Bram', 'Cleo', 'Dov'];
+export const rumors: readonly string[] = ['straw', 'wooden', 'stone', 'solid gold'];
+export const endings: readonly string[] = [
+  'The bridge is straw. The goats are delighted. The bridge was delicious.',
+  'The bridge is wooden. The carts roll in and market day is saved!',
+  'The bridge is stone. Very grand, and nobody remembers building it.',
+  'The bridge is solid gold. By morning, thieves have carried it off.',
+];
+
+export const levels: readonly Level[] = [
+  {
+    request: 'The village wants a wooden bridge.',
+    why: 'It’s market day, and the carts can’t cross.',
+    hint: 'If more than half the village believes a rumor, it comes true. Everyone here is a gossip and repeats exactly what they hear.',
+    goal: 1, kinds: ['gossip', 'gossip', 'gossip', 'gossip'], map: 'line', seats: [0, 1, 2, 3],
+  },
+  {
+    request: 'The village wants a stone bridge.',
+    why: 'The fishmonger’s cart is far too heavy for wood.',
+    hint: 'Bram is an exaggerator, so rumors leave Bram one step juicier. Tap any villager to see who they talk to and what they’d say.',
+    goal: 2, kinds: ['gossip', 'exaggerator', 'gossip', 'gossip'], map: 'star', seats: [1, 0, 2, 3],
+  },
+  {
+    request: 'The village wants a golden bridge.',
+    why: 'The mayor has asked for something tasteful.',
+    hint: 'Same village, bigger ambitions.',
+    goal: 3, kinds: ['gossip', 'exaggerator', 'gossip', 'gossip'], map: 'star', seats: [1, 0, 2, 3],
+  },
+  {
+    request: 'The village wants another golden bridge.',
+    why: 'Thieves carried off the last one.',
+    hint: 'Cleo is a liar and always says the opposite.',
+    goal: 3, kinds: ['gossip', 'gossip', 'liar', 'gossip'], map: 'star', seats: [2, 0, 1, 3],
+  },
+  {
+    request: 'The village wants a wooden bridge.',
+    why: 'The woodcutter has planks to sell.',
+    hint: 'A hermit believes a rumor but tells nobody. This time, you can swap two villagers before you whisper.',
+    goal: 1, kinds: ['hermit', 'exaggerator', 'hermit', 'hermit'], map: 'star', seats: [3, 0, 1, 2], swap: true,
+  },
+  {
+    request: 'The village wants a straw bridge.',
+    why: 'The goats have asked very nicely.',
+    hint: 'Three exaggerators and one liar. You can swap two villagers before you whisper.',
+    goal: 0, kinds: ['exaggerator', 'exaggerator', 'exaggerator', 'liar'], map: 'star', seats: [1, 0, 2, 3], swap: true,
+  },
+];
+
+/** Who talks to whom, given where everyone stands. */
+export const linksFor = (map: MapName, seats: readonly number[]): Link[] =>
+  MAPS[map].map(([a, b]) => [seats[a], seats[b]]);
+
+export const trade = (seats: readonly number[], a: number, b: number): number[] =>
+  seats.map((who) => (who === a ? b : who === b ? a : who));

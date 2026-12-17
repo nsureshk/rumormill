@@ -4,29 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#faf4e6">
-  <title>Rumor Mill: The Inquiry</title>
+  <title>Rumor Mill</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
   <main>
     <header>
-      <h1 tabindex="-1">The Inquiry</h1>
-      <p id="ending"></p>
-      <strong>Who started this?</strong>
+      <p id="level"></p>
+      <h1 tabindex="-1">Rumor Mill</h1>
+      <p id="why"></p>
     </header>
     <div id="stage">
       <canvas aria-hidden="true"></canvas>
-      <ul id="villagers" aria-label="What everyone believes"></ul>
+      <div id="villagers" role="group" aria-label="Villagers"></div>
     </div>
     <section id="panel">
       <div id="bar"><div id="fill"></div><span id="count"></span></div>
       <p id="prompt" role="status"></p>
-      <table id="notebook" aria-label="Notebook">
-        <thead><tr></tr></thead>
-        <tbody></tbody>
-      </table>
-      <button id="accuse"></button>
+      <div id="tiles" role="group" aria-label="Say the bridge is…"></div>
+      <button id="swap" hidden></button>
       <button id="next" hidden></button>
     </section>
   </main>
