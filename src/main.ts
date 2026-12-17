@@ -1,9 +1,10 @@
 import { createScene } from './scene';
-import { cameTrue, fits, says, type Accusation, type Kind } from './rules';
+import { cameTrue, fits, says, spread, type Accusation, type Kind } from './rules';
 import { cases, endings, links, rumors, villagers } from './cases';
 import { accusation, missing, tap, type Column, type Notebook } from './notebook';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+const stage = $('#stage');
 const title = $('h1');
 const prompt = $('#prompt');
 const table = $<HTMLTableElement>('#notebook');
@@ -11,6 +12,8 @@ const accuse = $<HTMLButtonElement>('#accuse');
 const next = $<HTMLButtonElement>('#next');
 const fill = $('#fill');
 const count = $('#count');
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 const INTRO = 'One villager heard it first and told the neighbors. Everyone believes the first version they hear, then passes on their own. Tap a type to see how. Tap a square once to rule it out, twice to choose it.';
 const SYMBOLS = { blank: '', out: '✕', chosen: '●' };
@@ -127,8 +130,42 @@ accuse.onclick = () => {
   showNotebook();
 };
 
-function solved(_answer: Accusation) {
+/** Plays the accusation out, so the player sees their own answer happen. */
+async function solved({ kinds, first }: Accusation) {
+  const { beliefs } = cases[index];
   table.hidden = accuse.hidden = true;
+  for (const { belief } of labels) belief.textContent = '';
+  let believers = 0;
+  setBelievers(believers);
+  scene.reset();
+  const days = spread(links, kinds, first, beliefs[first]!);
+  for (const [day, told] of days.entries()) {
+    prompt.textContent = `Day ${day}: ` + told
+      .map(({ who, from, step }) => `${from === null ? 'a stranger' : villagers[from]} tells ${villagers[who]} it’s ${rumors[step]}`)
+      .join(', ') + '.';
+    for (const { who, from, step } of told) {
+      scene.tell(step, who, from);
+      if (from !== null) labels[from].kind.textContent = kinds[from];
+    }
+    await wait(750);
+    for (const { who, step } of told) {
+      scene.hop(who);
+      labels[who].belief.textContent = beliefText(who);
+      if (step === truth()) believers++;
+    }
+    setBelievers(believers);
+    await wait(1050);
+  }
+  for (const { who, step } of days.flat()) {
+    if (says(kinds[who], step) !== null) continue;
+    prompt.textContent = `${villagers[who]} has nothing juicier to say.`;
+    await wait(2000);
+  }
+  labels.forEach(({ belief, kind }, who) => {
+    belief.textContent = beliefText(who);
+    kind.textContent = kinds[who];
+  });
+  scene.showBridge(truth());
   prompt.textContent = `That’s how it happened. Solved ${accusations === 1 ? 'on your first accusation' : `in ${accusations} accusations`}.`;
   next.textContent = index + 1 < cases.length ? 'Next case' : 'Start again from case 1';
   next.hidden = false;
@@ -146,8 +183,8 @@ try {
   scene = createScene($<HTMLCanvasElement>('canvas'), links);
   scene.onFrame(() => labels.forEach(({ item }, i) => {
     const box = scene.boxOf(i);
-    item.style.transform = `translate(${box.x}px, ${box.y}px)`;
-    item.style.width = `${box.width}px`;
+    const middle = Math.min(Math.max(box.x + box.width / 2, 45), stage.clientWidth - 45); // labels stay on screen
+    item.style.transform = `translate(${middle}px, ${box.y}px)`;
     item.style.height = `${box.height}px`;
   }));
   open(0);

@@ -9,6 +9,7 @@ const VIEW_HEIGHT = 78; // painting units visible top to bottom
 const CENTER_Y = 57;
 const MIN_HALF_WIDTH = 23; // the four villagers must always fit
 const MIN_UNIT = 7.2; // pixels per painting unit, so the villagers' labels never touch
+const LABEL_ROOM = 20; // extra pixels of grass under the villagers
 const HALF_FOV = Math.tan(THREE.MathUtils.degToRad(15));
 const unit = (z: number) => ((CAMERA_Z - z) * 2 * HALF_FOV) / VIEW_HEIGHT;
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x * unit(z), (y - CENTER_Y) * unit(z), z);
@@ -117,8 +118,9 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
       want.look.copy(home.look);
       return;
     }
-    want.look.set(point.x * 0.55, point.y * 0.35, point.z);
-    want.eye.set(point.x * 0.9, point.y * 0.3, CAMERA_Z - closer);
+    // Small moves only: everyone's label has to stay in the picture on a phone.
+    want.look.set(point.x * 0.12, point.y * 0.05, point.z);
+    want.eye.set(point.x * 0.3, point.y * 0.1, CAMERA_Z - closer);
   }
 
   function resize() {
@@ -131,7 +133,7 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     const full = Math.max(VIEW_HEIGHT, height);
     const fullHeight = (h * full) / height;
     camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan((HALF_FOV * full) / VIEW_HEIGHT));
-    camera.setViewOffset(w, fullHeight, 0, fullHeight - h, w, h);
+    camera.setViewOffset(w, fullHeight, 0, fullHeight - h + LABEL_ROOM, w, h);
     const edge = (height * w) / h / 2;
     left.position.x = -edge * unit(8);
     right.position.x = edge * unit(8);
@@ -227,7 +229,7 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     /** A note flies to `who` from another villager, or from off screen. */
     tell(step: number, who: number, from: number | null) {
       addNote(step, who, from === null ? new THREE.Vector3(0, -2.5, CAMERA_Z - 7) : headOf(from));
-      moveCamera(headOf(who), 4.5);
+      moveCamera(headOf(who), 0.6);
     },
     hop(who: number) {
       hopped[who] = now;
@@ -235,7 +237,7 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     showBridge(step: number) {
       clearNotes();
       setBridge(step);
-      moveCamera(at(0, 50, BRIDGE_Z), 6);
+      moveCamera(at(0, 50, BRIDGE_Z), 1);
     },
     /** Back to before the rumor: no notes, and the bridge still broken. */
     reset() {
