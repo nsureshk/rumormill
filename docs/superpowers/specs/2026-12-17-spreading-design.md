@@ -68,6 +68,10 @@ The other version considered was hiding where people stand instead of their type
 
 **If levels 7 to 11 feel different from the first six,** the next version keeps two one-whisper levels as a warm-up, then mixes two whispers, swaps and rescues, and brings in the baker story.
 
+## Showing the rules
+
+The first player found the types too much to keep in mind, so each has a symbol: a straight arrow for a gossip, an arrow with a plus for an exaggerator, an arrow turned back for a liar, and a cross for a hermit. They sit beside villagers' names, including pencilled guesses, and in front of the type wherever a clue names one. The full table of who says what lives behind the Help button, not on the page.
+
 ## Approaches considered
 
 | Approach | Trade-off |

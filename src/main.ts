@@ -8,7 +8,7 @@ const prompt = $('#prompt');
 const tiles = $('#tiles');
 const swap = $<HTMLButtonElement>('#swap');
 const clues = $('#clues');
-const rules = $('#rules');
+const rules = $<HTMLDialogElement>('#rules');
 const go = $<HTMLButtonElement>('#go');
 const next = $<HTMLButtonElement>('#next');
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -21,6 +21,28 @@ function add<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K,
   return element;
 }
 
+const KINDS: readonly Kind[] = ['gossip', 'exaggerator', 'liar', 'hermit'];
+const ICONS: Record<Kind, string> = {
+  gossip: 'M3 8h18M15 2.5 21 8l-6 5.5', // straight on
+  exaggerator: 'M1 10h12M8 5l5 5-5 5M19 1.5v8M15 5.5h8', // on, and a bit more
+  liar: 'M8 2 3 6.5 8 11M3 6.5h13a4 4 0 0 1 0 8h-4', // turned around
+  hermit: 'M7 3l10 10M17 3 7 13', // stops here
+};
+const icon = (kind: Kind) => `<svg class="icon" viewBox="0 0 24 16" aria-hidden="true"><path d="${ICONS[kind]}"/></svg>`;
+
+/** Sets text with an icon in front of every villager type it mentions. */
+function setText(element: HTMLElement, text: string) {
+  element.replaceChildren(...text.split(/((?:gossip|exaggerator|liar|hermit)s?)/).map((part) => {
+    const kind = KINDS.find((k) => part === k || part === `${k}s`);
+    if (!kind) return part;
+    const span = document.createElement('span');
+    span.className = 'kind';
+    span.innerHTML = icon(kind);
+    span.append(part);
+    return span;
+  }));
+}
+
 const tileButtons = rumors.map((rumor, step) => {
   const button = add(tiles, 'button', rumor);
   button.dataset.step = String(step);
@@ -28,12 +50,24 @@ const tileButtons = rumors.map((rumor, step) => {
   return button;
 });
 for (const rumor of rumors) add($('#rules thead tr'), 'th', rumor).scope = 'col';
+for (const kind of KINDS) {
+  const row = add($('#rules tbody'), 'tr');
+  const head = add(row, 'th');
+  head.scope = 'row';
+  setText(head, kind);
+  rumors.forEach((_, step) => {
+    const said = says(kind, step);
+    add(row, 'td', said === null ? 'nothing' : rumors[said]).classList.toggle('silent', said === null);
+  });
+}
+$('#help').onclick = () => rules.showModal();
+
 const people = villagers.map((name, who) => {
   const button = add($('#villagers'), 'button');
   const slip = add(button, 'span');
-  add(slip, 'b', name);
+  const sign = add(add(slip, 'b', name), 'span');
   button.onclick = () => tapVillager(who);
-  return { button, slip, kind: add(slip, 'i'), belief: add(slip, 'span') };
+  return { button, slip, sign, kind: add(slip, 'i'), belief: add(slip, 'span') };
 });
 
 let index = 0;
@@ -55,56 +89,44 @@ const swapped = () => seats !== level().seats;
 
 function open(to: number) {
   index = to;
+  won = false;
   seats = level().seats;
   $('#level').textContent = `Level ${index + 1} of ${levels.length}`;
   title.textContent = level().request;
   $('#why').textContent = level().why;
-  people.forEach(({ button, kind }, who) => {
-    button.hidden = who >= level().kinds.length;
-    kind.textContent = level().kinds[who] ?? '';
-  });
+  people.forEach(({ button }, who) => (button.hidden = who >= level().kinds.length));
   guesses = level().kinds.map(() => null);
+  showKinds();
   showClues();
-  showRules();
   scene.seat(level().map, seats, false);
   restart();
   prompt.textContent = level().hint;
 }
 
-const KINDS: readonly Kind[] = ['gossip', 'exaggerator', 'liar', 'hermit'];
 const COUNTS = ['no', 'one', 'two', 'three', 'four'];
 
 function showClues() {
   const { clues: lines, kinds } = level();
   if (!lines) return;
   const cast = KINDS.map((kind) => ({ kind, n: kinds.filter((k) => k === kind).length })).filter(({ n }) => n);
-  $('#cast').textContent = `In the village: ${list.format(cast.map(({ kind, n }) => `${COUNTS[n]} ${kind}${n > 1 ? 's' : ''}`))}.`;
+  setText($('#cast'), `In the village: ${list.format(cast.map(({ kind, n }) => `${COUNTS[n]} ${kind}${n > 1 ? 's' : ''}`))}.`);
   $('#clues ol').replaceChildren();
   for (const line of lines) {
-    const button = add(add($('#clues ol'), 'li'), 'button', line);
+    const button = add(add($('#clues ol'), 'li'), 'button');
+    setText(button, line);
     button.setAttribute('aria-pressed', 'false');
     button.onclick = () => button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true')); // crossed off
   }
-  showGuesses();
 }
 
-/** One row for each type in this level. */
-function showRules() {
-  const body = $('#rules tbody');
-  body.replaceChildren();
-  for (const kind of KINDS.filter((k) => level().kinds.includes(k))) {
-    const row = add(body, 'tr');
-    add(row, 'th', `${kind} says`).scope = 'row';
-    rumors.forEach((_, step) => {
-      const said = says(kind, step);
-      add(row, 'td', said === null ? 'nothing' : rumors[said]).classList.toggle('silent', said === null);
-    });
-  }
-  $('#rules p').hidden = !level().kinds.includes('exaggerator');
-}
-
-function showGuesses() {
-  people.forEach(({ kind }, who) => (kind.textContent = guesses[who] ? `${guesses[who]}?` : '?'));
+/** Shows each villager's type, or the player's guess while it's a secret. */
+function showKinds() {
+  const secret = level().clues && !won;
+  people.forEach(({ sign, kind }, who) => {
+    const shown = secret ? guesses[who] : level().kinds[who];
+    sign.innerHTML = shown ? icon(shown) : '';
+    kind.textContent = secret ? `${shown ?? ''}?` : shown ?? '';
+  });
 }
 
 /** Another try. Villagers stay where the player put them. */
@@ -135,7 +157,7 @@ function show() {
     button.disabled = playing;
     button.classList.toggle('partner', who === partner);
   });
-  tiles.hidden = rules.hidden = playing;
+  tiles.hidden = playing;
   clues.hidden = playing || !level().clues; // makes room for the story on a phone
   next.hidden = true;
   go.hidden = playing || !level().whispers;
@@ -186,7 +208,7 @@ function tapVillager(who: number) {
 function consider(who: number) {
   if (level().clues) {
     guesses[who] = KINDS[guesses[who] ? KINDS.indexOf(guesses[who]!) + 1 : 0] ?? null;
-    showGuesses();
+    showKinds();
   }
   prompt.textContent = explain(who);
 }
@@ -290,7 +312,7 @@ async function play() {
   const result = cameTrue(beliefs);
   won = result === goal;
   if (result !== null) scene.showBridge(result);
-  if (won) people.forEach(({ kind }, who) => (kind.textContent = kinds[who] ?? ''));
+  if (won) showKinds();
   const last = index + 1 === levels.length;
   prompt.textContent = (result === null ? 'Too few people believe the same thing, so no bridge appears.' : endings[result])
     + (won ? (last ? ' That was the last level!' : ' Just what they asked for!') : ` They asked for ${rumors[goal]}.${unused() ? ` You still had ${count(unused())} left.` : ''}`);
@@ -325,6 +347,6 @@ try {
   open(levels[asked - 1] ? asked - 1 : 0);
 } catch (error) {
   console.error(error);
-  for (const part of ['#bar', '#tiles', '#villagers', '#go', '#clues', '#rules']) $(part).hidden = true;
+  for (const part of ['#bar', '#tiles', '#villagers', '#go', '#clues']) $(part).hidden = true;
   prompt.textContent = 'This browser can’t draw the village because WebGL is off or unsupported.';
 }

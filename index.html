@@ -11,6 +11,7 @@
 <body>
   <main>
     <header>
+      <button id="help" aria-haspopup="dialog">Help</button>
       <p id="level"></p>
       <h1 tabindex="-1">Rumor Mill</h1>
       <p id="why"></p>
@@ -26,14 +27,6 @@
         <p id="cast"></p>
         <ol></ol>
       </section>
-      <details id="rules">
-        <summary>Who says what?</summary>
-        <table>
-          <thead><tr><th scope="col">Hears</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p>An exaggerator who can’t make a rumor any juicier tells nobody.</p>
-      </details>
       <p id="left"></p>
       <div id="tiles" role="group" aria-label="Say the bridge is…"></div>
       <button id="swap" hidden></button>
@@ -41,6 +34,23 @@
       <button id="next" hidden></button>
     </section>
   </main>
+  <dialog id="rules" aria-labelledby="rules-title">
+    <h2 id="rules-title" tabindex="-1" autofocus>Who says what</h2>
+    <table>
+      <thead><tr><th scope="col">Hears</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p>An exaggerator who can’t make a rumor any juicier tells nobody.</p>
+    <h2>How rumors spread</h2>
+    <ul>
+      <li>From plain to juicy, the bridge is straw, wooden, stone or solid gold.</li>
+      <li>Villagers who share a footpath are neighbors.</li>
+      <li>Each day, everyone who has just heard a rumor tells their neighbors.</li>
+      <li>People believe the first version they hear. If two arrive on the same day, they believe the juicier one.</li>
+      <li>When more than half the village believes the same version, it comes true.</li>
+    </ul>
+    <form method="dialog"><button>Back to the village</button></form>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -20,9 +20,9 @@ main { min-height: 100dvh; display: flex; flex-direction: column; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
-h1:focus { outline: none; } /* focused by script so a screen reader starts at the new case */
+h1:focus, #rules h2:focus { outline: none; } /* focused by script so a screen reader starts at the new case */
 
-header { padding: calc(env(safe-area-inset-top) + 0.7rem) 1rem 0.2rem; text-align: center; text-wrap: balance; }
+header { position: relative; padding: calc(env(safe-area-inset-top) + 0.7rem) 1rem 0.2rem; text-align: center; text-wrap: balance; }
 h1 { margin: 0; font-size: 1.45rem; line-height: 1.1; }
 header p { margin: 0.2rem 0; }
 #level { color: var(--rose); font-style: italic; }
@@ -67,15 +67,27 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
 #clues button { display: block; width: 100%; min-height: 2.25rem; padding: 0.2rem 0.3rem; border: 0; border-radius: 0.6rem; background: none; text-align: left; line-height: 1.2; }
 #clues [aria-pressed="true"] { color: var(--ink-soft); text-decoration: line-through; }
 
-#rules summary { min-height: 2.25rem; padding: 0.4rem; border-radius: 0.9rem; text-align: center; color: var(--rose); cursor: pointer; }
+.icon { width: 1.5em; height: 1em; vertical-align: -0.12em; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.kind { white-space: nowrap; }
+.kind .icon { margin-right: 0.2em; }
+#villagers b .icon { margin-left: 0.25em; color: var(--rose); }
+
+#help { position: absolute; top: calc(env(safe-area-inset-top) + 0.4rem); right: 0.7rem; min-height: 2.25rem; padding: 0 0.8rem; border: 0; border-radius: 1rem 0.7rem 1.1rem 0.6rem; background: var(--wash); }
+#rules { width: min(32rem, 100% - 1.2rem); max-height: calc(100svh - 1.2rem); padding: 1rem; overflow: auto; border: 0; border-radius: 1.2rem 0.9rem 1.3rem 0.8rem; background: var(--sheet); color: inherit; }
+#rules::backdrop { background: #2c2b4588; }
+#rules h2 { margin: 0 0 0.4rem; font-size: 1.2rem; text-align: center; }
 #rules table { width: 100%; border-collapse: collapse; font-size: 0.85rem; line-height: 1.15; text-align: center; }
 #rules th, #rules td { padding: 0.35rem 0.15rem; border-bottom: 1px solid #8d88a055; }
 #rules tbody th, #rules th:first-child { text-align: left; }
+#rules tbody .icon { color: var(--rose); }
 #rules .silent { color: var(--rose); font-style: italic; }
-#rules p { margin: 0.4rem 0 0; text-align: center; font-size: 0.9rem; }
+#rules p { margin: 0.5rem 0 1rem; text-align: center; }
+#rules ul { margin: 0 0 1rem; padding-left: 1.2rem; }
+#rules li { margin-bottom: 0.3rem; }
+#rules form { display: grid; }
 #left { margin: 0; text-align: center; font-size: 1.1rem; font-weight: 700; }
 #tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
-#tiles button, #swap, #go, #next {
+#tiles button, #swap, #go, #next, #rules button {
   min-height: 3rem;
   padding: 0.3rem;
   border: 0;
@@ -86,7 +98,7 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
 #tiles button { border: 2px solid transparent; border-bottom: 6px solid var(--rumor); background: #fffdf6; }
 #tiles [aria-pressed="true"] { border-color: var(--ink); background: var(--rumor); font-weight: 700; }
 #swap { min-height: 2.5rem; }
-#next, #go:enabled { background: var(--rose); color: #fffaf0; font-weight: 700; }
+#next, #go:enabled, #rules button { background: var(--rose); color: #fffaf0; font-weight: 700; }
 
 [data-step="0"] { --rumor: #efcf74; }
 [data-step="1"] { --rumor: #d3a072; }
@@ -98,6 +110,10 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
 #count { position: absolute; z-index: 1; left: 0.5rem; top: 50%; translate: 0 -50%; font-size: 0.9rem; padding: 0 0.4rem; border-radius: 0.6rem; background: #fdf9eee0; }
 
 @media (max-width: 26rem) {
+  #rules { padding: 0.8rem 0.6rem; }
+  #rules table { font-size: 0.78rem; }
+  #rules tbody .icon { display: block; }
+  #rules th, #rules td { padding-inline: 0; }
   #villagers button > span { padding-inline: 0.2rem; font-size: 0.74rem; }
 }
 /* wider than tall: the painting on the left, the case beside it */
