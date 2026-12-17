@@ -57,7 +57,7 @@ async function whisper(who: number) {
   lock(true);
   fill.dataset.step = String(step);
   let believers = 0;
-  for (const [day, told] of spread(links, who).entries()) {
+  for (const [day, told] of spread(links, villagers.map(() => 'gossip' as const), who, step).entries()) {
     prompt.textContent = `Day ${day}: ` + told
       .map(({ who, from }) => `${from === null ? 'you whisper to' : `${villagers[from]} tells`} ${villagers[who]}`)
       .join(', ') + '.';

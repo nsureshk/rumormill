@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc && vite build",
-    "test": "node --test src/rules.test.ts"
+    "test": "node --test \"src/*.test.ts\""
   },
   "dependencies": {
     "three": "^0.187.0"
