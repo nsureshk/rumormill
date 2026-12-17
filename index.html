@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b2240">
+  <title>Rumor Mill: Market day</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <main>
+    <div id="stage">
+      <canvas aria-hidden="true"></canvas>
+      <header>
+        <h1>Market day</h1>
+        <p>The bridge is out. Make the village believe it’s <strong>wooden</strong>.</p>
+      </header>
+      <div id="villagers"></div>
+    </div>
+    <section id="panel">
+      <p id="prompt" role="status"></p>
+      <div id="tiles" role="group" aria-label="The bridge…"></div>
+      <button id="again" hidden>Whisper again</button>
+      <div id="bar"><div id="fill"></div><span id="count"></span></div>
+    </section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

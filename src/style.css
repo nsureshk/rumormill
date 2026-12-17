@@ -1,0 +1,96 @@
+:root {
+  --ink: #1b2240;
+  --ink-2: #2b3560;
+  --paper: #fff3dc;
+  --lamp: #ffd27a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: 1rem/1.35 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+main { height: 100dvh; display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+
+#stage { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 170dvh; margin: 0 auto; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; }
+
+header {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: calc(env(safe-area-inset-top) + 0.9rem) 1.25rem 2.5rem;
+  text-align: center;
+  background: linear-gradient(#1b2240cc, #1b224000);
+  pointer-events: none;
+}
+h1 { margin: 0; font-size: 1.6rem; line-height: 1.1; }
+header p { margin: 0.3rem auto 0; max-width: 26rem; text-wrap: balance; }
+strong { color: var(--lamp); }
+
+#villagers button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+}
+#villagers span {
+  position: absolute;
+  top: calc(100% + 0.2rem);
+  left: 50%;
+  translate: -50%;
+  padding: 0.05rem 0.6rem;
+  border-radius: 1rem;
+  background: #1b2240d9;
+  font-size: 0.95rem;
+}
+
+#panel {
+  flex: none;
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0.8rem 1rem calc(env(safe-area-inset-bottom) + 0.9rem);
+}
+#prompt { margin: 0; min-height: 2.7em; display: grid; place-items: center; text-align: center; text-wrap: balance; }
+#tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+#tiles button, #again {
+  min-height: 3.5rem;
+  padding: 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 0.7rem;
+  background: var(--ink-2);
+  line-height: 1.15;
+}
+#tiles button { border-top: 6px solid var(--rumor); }
+#tiles button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+#tiles button:disabled:not([aria-pressed="true"]) { opacity: 0.45; }
+#again { background: var(--lamp); color: var(--ink); font-weight: 700; }
+[data-step="0"] { --rumor: #f2cf6b; }
+[data-step="1"] { --rumor: #c07f4c; }
+[data-step="2"] { --rumor: #b5adbb; }
+[data-step="3"] { --rumor: #ffb700; }
+
+#bar { position: relative; height: 1.7rem; border-radius: 0.85rem; background: var(--ink-2); overflow: hidden; }
+#fill { width: 0; height: 100%; background: var(--rumor); transition: width 0.4s ease-out; }
+#bar::after { content: ""; position: absolute; inset: 0 auto 0 calc(50% - 1px); border-left: 2px dashed var(--paper); }
+#count { position: absolute; left: 0.8rem; top: 50%; translate: 0 -50%; font-size: 0.9rem; padding: 0 0.4rem; border-radius: 0.6rem; background: #1b2240d9; }
+
+/* a phone on its side: put the panel next to the village */
+@media (orientation: landscape) and (max-height: 500px) {
+  main { flex-direction: row; }
+  #stage { width: auto; }
+  #panel { width: 18rem; align-content: center; margin: 0; }
+  #tiles { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { #fill { transition: none; } }
