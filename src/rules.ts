@@ -41,3 +41,25 @@ export const comesTrue = (believers: number, total: number) => believers > total
 /** The version more than half the village believes, if there is one. */
 export const cameTrue = (beliefs: readonly Belief[]): Belief =>
   beliefs.find((step) => step !== null && comesTrue(beliefs.filter((b) => b === step).length, beliefs.length)) ?? null;
+
+export type Accusation = { kinds: Kind[]; first: number };
+
+/** An accusation is right when playing it out leaves everyone believing exactly what they believe. */
+export function fits(links: readonly Link[], beliefs: readonly Belief[], { kinds, first }: Accusation): boolean {
+  const step = beliefs[first];
+  if (step === null) return false;
+  const told = spread(links, kinds, first, step).flat();
+  return beliefs.every((belief, who) => belief === (told.find((t) => t.who === who)?.step ?? null));
+}
+
+/** Every accusation that fits, found by trying them all. */
+export function answers(links: readonly Link[], beliefs: readonly Belief[], cast: readonly Kind[]): Accusation[] {
+  return arrangements(cast).flatMap((kinds) =>
+    beliefs.map((_, first) => ({ kinds, first })).filter((accusation) => fits(links, beliefs, accusation)));
+}
+
+function arrangements(cast: readonly Kind[]): Kind[][] {
+  if (!cast.length) return [[]];
+  return [...new Set(cast)].flatMap((kind) =>
+    arrangements(cast.filter((_, i) => i !== cast.indexOf(kind))).map((rest) => [kind, ...rest]));
+}
