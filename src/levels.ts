@@ -50,7 +50,7 @@ export const levels: readonly Level[] = [
   {
     request: 'The village wants a golden bridge.',
     why: 'The mayor has asked for something tasteful.',
-    hint: 'Same village, bigger ambitions.',
+    hint: 'Same village, bigger ambitions. Remember, an exaggerator who can’t make a rumor any juicier tells nobody.',
     goal: 3, kinds: ['gossip', 'exaggerator', 'gossip', 'gossip'], map: 'star', seats: [1, 0, 2, 3],
   },
   {

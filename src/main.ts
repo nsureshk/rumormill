@@ -8,6 +8,7 @@ const prompt = $('#prompt');
 const tiles = $('#tiles');
 const swap = $<HTMLButtonElement>('#swap');
 const clues = $('#clues');
+const rules = $('#rules');
 const go = $<HTMLButtonElement>('#go');
 const next = $<HTMLButtonElement>('#next');
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -26,6 +27,7 @@ const tileButtons = rumors.map((rumor, step) => {
   button.onclick = () => pick(step);
   return button;
 });
+for (const rumor of rumors) add($('#rules thead tr'), 'th', rumor).scope = 'col';
 const people = villagers.map((name, who) => {
   const button = add($('#villagers'), 'button');
   const slip = add(button, 'span');
@@ -63,6 +65,7 @@ function open(to: number) {
   });
   guesses = level().kinds.map(() => null);
   showClues();
+  showRules();
   scene.seat(level().map, seats, false);
   restart();
   prompt.textContent = level().hint;
@@ -83,6 +86,21 @@ function showClues() {
     button.onclick = () => button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true')); // crossed off
   }
   showGuesses();
+}
+
+/** One row for each type in this level. */
+function showRules() {
+  const body = $('#rules tbody');
+  body.replaceChildren();
+  for (const kind of KINDS.filter((k) => level().kinds.includes(k))) {
+    const row = add(body, 'tr');
+    add(row, 'th', `${kind} says`).scope = 'row';
+    rumors.forEach((_, step) => {
+      const said = says(kind, step);
+      add(row, 'td', said === null ? 'nothing' : rumors[said]).classList.toggle('silent', said === null);
+    });
+  }
+  $('#rules p').hidden = !level().kinds.includes('exaggerator');
 }
 
 function showGuesses() {
@@ -117,7 +135,7 @@ function show() {
     button.disabled = playing;
     button.classList.toggle('partner', who === partner);
   });
-  tiles.hidden = playing;
+  tiles.hidden = rules.hidden = playing;
   clues.hidden = playing || !level().clues; // makes room for the story on a phone
   next.hidden = true;
   go.hidden = playing || !level().whispers;
@@ -219,7 +237,7 @@ function explain(who: number) {
     : kind === 'hermit' ? 'Believes what they hear, but tells nobody.'
     : rumors.map((rumor, step) => {
       const said = says(kind, step);
-      return `Hears ${rumor}, says ${said === null ? 'nothing' : rumors[said]}.`;
+      return said === null ? `Can’t top ${rumor}, so tells nobody.` : `Hears ${rumor}, says ${rumors[said]}.`;
     }).join(' ');
   return level().clues ? `If ${villagers[who]} is ${kind === 'exaggerator' ? 'an' : 'a'} ${kind}: ${habit} ${villagers[who]} ${near}` : `${villagers[who]} the ${kind} ${near} ${habit}`;
 }
@@ -266,7 +284,7 @@ async function play() {
   // Say why a rumor stopped early.
   for (const [who, step] of beliefs.entries()) {
     if (step === null || says(kinds[who], step) !== null || neighbors(who).every((i) => beliefs[i] !== null)) continue;
-    prompt.textContent = level().clues ? `${villagers[who]} says nothing to anyone.` : kinds[who] === 'hermit' ? `${villagers[who]} keeps it to themselves.` : `${villagers[who]} has nothing juicier to say.`;
+    prompt.textContent = level().clues ? `${villagers[who]} says nothing to anyone.` : kinds[who] === 'hermit' ? `${villagers[who]} keeps it to themselves.` : `${villagers[who]} can’t top ${rumors[step]}, so tells nobody.`;
     await wait(2000);
   }
   const result = cameTrue(beliefs);
@@ -307,6 +325,6 @@ try {
   open(levels[asked - 1] ? asked - 1 : 0);
 } catch (error) {
   console.error(error);
-  for (const part of ['#bar', '#tiles', '#villagers', '#go', '#clues']) $(part).hidden = true;
+  for (const part of ['#bar', '#tiles', '#villagers', '#go', '#clues', '#rules']) $(part).hidden = true;
   prompt.textContent = 'This browser can’t draw the village because WebGL is off or unsupported.';
 }

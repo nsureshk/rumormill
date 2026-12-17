@@ -67,6 +67,12 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
 #clues button { display: block; width: 100%; min-height: 2.25rem; padding: 0.2rem 0.3rem; border: 0; border-radius: 0.6rem; background: none; text-align: left; line-height: 1.2; }
 #clues [aria-pressed="true"] { color: var(--ink-soft); text-decoration: line-through; }
 
+#rules summary { min-height: 2.25rem; padding: 0.4rem; border-radius: 0.9rem; text-align: center; color: var(--rose); cursor: pointer; }
+#rules table { width: 100%; border-collapse: collapse; font-size: 0.85rem; line-height: 1.15; text-align: center; }
+#rules th, #rules td { padding: 0.35rem 0.15rem; border-bottom: 1px solid #8d88a055; }
+#rules tbody th, #rules th:first-child { text-align: left; }
+#rules .silent { color: var(--rose); font-style: italic; }
+#rules p { margin: 0.4rem 0 0; text-align: center; font-size: 0.9rem; }
 #left { margin: 0; text-align: center; font-size: 1.1rem; font-weight: 700; }
 #tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
 #tiles button, #swap, #go, #next {
