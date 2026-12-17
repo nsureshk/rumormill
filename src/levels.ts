@@ -20,6 +20,7 @@ export type Level = {
   seats: readonly number[]; // which villager stands in each seat
   swap?: true;
   whispers?: 2; // one unless it says so
+  clues?: readonly string[]; // types stay hidden, and these give them away
   loose?: Whisper; // a rumor that is already out, from someone who won't listen
 };
 
@@ -80,6 +81,18 @@ export const levels: readonly Level[] = [
     why: 'Dov says it’s stone, and nobody can afford stone.',
     hint: 'Dov’s rumor spreads at the same time as yours. Head it off with two whispers.',
     goal: 1, kinds: ['liar', 'exaggerator', 'exaggerator', 'gossip', 'gossip', 'gossip'], map: 'hook', seats: [2, 0, 1, 5, 4, 3], whispers: 2, loose: { who: 3, step: 2 },
+  },
+  {
+    request: 'The village wants its wooden bridge back.',
+    why: 'Nobody dares put a cart on the grand stone one.',
+    hint: 'This time, you don’t know who’s who. Neighbors share a footpath. Tap a villager to pencil in a guess, then whisper twice.',
+    goal: 1, kinds: ['hermit', 'exaggerator', 'exaggerator', 'exaggerator', 'gossip', 'liar'], map: 'ring', seats: [4, 5, 1, 0, 2, 3], whispers: 2,
+    clues: [
+      'The hermit stands next to three people.',
+      'Bram stands next to the gossip.',
+      'The gossip and the hermit are not neighbors.',
+      'The liar stands next to Dov.',
+    ],
   },
 ];
 

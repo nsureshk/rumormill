@@ -1,5 +1,5 @@
 import { createScene } from './scene';
-import { cameTrue, says, spread, type Belief, type Whisper } from './rules';
+import { cameTrue, says, spread, type Belief, type Kind, type Whisper } from './rules';
 import { endings, levels, linksFor, rumors, trade, villagers } from './levels';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -7,6 +7,7 @@ const title = $('h1');
 const prompt = $('#prompt');
 const tiles = $('#tiles');
 const swap = $<HTMLButtonElement>('#swap');
+const clues = $('#clues');
 const go = $<HTMLButtonElement>('#go');
 const next = $<HTMLButtonElement>('#next');
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -39,6 +40,7 @@ let chosen: number | null = null;
 let trading = false;
 let partner: number | null = null; // the first villager tapped in a trade
 let whispers: readonly Whisper[] = []; // handed out, but not spreading yet
+let guesses: (Kind | null)[] = []; // pencilled in, on levels that hide the types
 let playing = false;
 let won = false;
 
@@ -57,9 +59,33 @@ function open(to: number) {
     button.hidden = who >= level().kinds.length;
     kind.textContent = level().kinds[who] ?? '';
   });
+  guesses = level().kinds.map(() => null);
+  showClues();
   scene.seat(level().map, seats, false);
   restart();
   prompt.textContent = level().hint;
+}
+
+const KINDS: readonly Kind[] = ['gossip', 'exaggerator', 'liar', 'hermit'];
+const COUNTS = ['no', 'one', 'two', 'three', 'four'];
+
+function showClues() {
+  const { clues: lines, kinds } = level();
+  clues.hidden = !lines;
+  if (!lines) return;
+  const cast = KINDS.map((kind) => ({ kind, n: kinds.filter((k) => k === kind).length })).filter(({ n }) => n);
+  $('#cast').textContent = `In the village: ${list.format(cast.map(({ kind, n }) => `${COUNTS[n]} ${kind}${n > 1 ? 's' : ''}`))}.`;
+  $('#clues ol').replaceChildren();
+  for (const line of lines) {
+    const button = add(add($('#clues ol'), 'li'), 'button', line);
+    button.setAttribute('aria-pressed', 'false');
+    button.onclick = () => button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true')); // crossed off
+  }
+  showGuesses();
+}
+
+function showGuesses() {
+  people.forEach(({ kind }, who) => (kind.textContent = guesses[who] ? `${guesses[who]}?` : '?'));
 }
 
 /** Another try. Villagers stay where the player put them. */
@@ -138,6 +164,10 @@ function handOut(who: number) {
   const others = whispers.filter((whisper) => whisper.who !== who);
   if (chosen === null) {
     if (others.length === whispers.length) {
+      if (level().clues) {
+        guesses[who] = KINDS[guesses[who] ? KINDS.indexOf(guesses[who]!) + 1 : 0] ?? null;
+        showGuesses();
+      }
       prompt.textContent = explain(who);
       return;
     }
@@ -175,14 +205,16 @@ function tradeWith(who: number) {
 const neighbors = (who: number) => links().filter((link) => link.includes(who)).map(([a, b]) => (a === who ? b : a));
 
 function explain(who: number) {
-  const kind = level().kinds[who];
+  const kind = level().clues ? guesses[who] : level().kinds[who];
+  const near = `stands next to ${list.format(neighbors(who).map((i) => villagers[i]))}.`;
+  if (!kind) return `${villagers[who]} ${near} No guess yet.`;
   const habit = kind === 'gossip' ? 'Repeats exactly what they hear.'
     : kind === 'hermit' ? 'Believes what they hear, but tells nobody.'
     : rumors.map((rumor, step) => {
       const said = says(kind, step);
       return `Hears ${rumor}, says ${said === null ? 'nothing' : rumors[said]}.`;
     }).join(' ');
-  return `${villagers[who]} the ${kind} stands next to ${list.format(neighbors(who).map((i) => villagers[i]))}. ${habit}`;
+  return level().clues ? `If ${villagers[who]} is ${kind === 'exaggerator' ? 'an' : 'a'} ${kind}: ${habit} ${villagers[who]} ${near}` : `${villagers[who]} the ${kind} ${near} ${habit}`;
 }
 
 /** The bar follows whichever version has the most believers. */
@@ -227,12 +259,13 @@ async function play() {
   // Say why a rumor stopped early.
   for (const [who, step] of beliefs.entries()) {
     if (step === null || says(kinds[who], step) !== null || neighbors(who).every((i) => beliefs[i] !== null)) continue;
-    prompt.textContent = kinds[who] === 'hermit' ? `${villagers[who]} keeps it to themselves.` : `${villagers[who]} has nothing juicier to say.`;
+    prompt.textContent = level().clues ? `${villagers[who]} says nothing to anyone.` : kinds[who] === 'hermit' ? `${villagers[who]} keeps it to themselves.` : `${villagers[who]} has nothing juicier to say.`;
     await wait(2000);
   }
   const result = cameTrue(beliefs);
   won = result === goal;
   if (result !== null) scene.showBridge(result);
+  if (won) people.forEach(({ kind }, who) => (kind.textContent = kinds[who] ?? ''));
   const last = index + 1 === levels.length;
   prompt.textContent = (result === null ? 'Too few people believe the same thing, so no bridge appears.' : endings[result])
     + (won ? (last ? ' That was the last level!' : ' Just what they asked for!') : ` They asked for ${rumors[goal]}.`);
@@ -267,6 +300,6 @@ try {
   open(levels[asked - 1] ? asked - 1 : 0);
 } catch (error) {
   console.error(error);
-  for (const part of ['#bar', '#tiles', '#villagers', '#go']) $(part).hidden = true;
+  for (const part of ['#bar', '#tiles', '#villagers', '#go', '#clues']) $(part).hidden = true;
   prompt.textContent = 'This browser can’t draw the village because WebGL is off or unsupported.';
 }

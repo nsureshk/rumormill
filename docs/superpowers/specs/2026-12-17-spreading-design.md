@@ -39,7 +39,24 @@ Added the same day, because six levels already felt repetitive. On levels 2 to 6
 
 Whispers are handed out first and can be taken back, then they all spread together. If two versions reach someone on the same day, they believe the juicier one, and the game says so when it happens. In a rescue, the player can let the bad rumor spread alone to see what it does.
 
-**If these feel different from the first six,** the next version keeps two one-whisper levels as a warm-up, then mixes two whispers, swaps and rescues, and brings in the baker story.
+## A test level with clues
+
+Level 9 borrows from the Einstein puzzle. Types are hidden. The player is told the cast (one gossip, three exaggerators, one liar, one hermit) and gets four clues:
+
+1. The hermit stands next to three people.
+2. Bram stands next to the gossip.
+3. The gossip and the hermit are not neighbors.
+4. The liar stands next to Dov.
+
+Exactly one of 120 arrangements fits, and every clue is needed. The request is a wooden bridge with two whispers. 4 of 240 moves win, and all four tell Edda, the gossip, the plain truth.
+
+- Tapping a villager pencils in a guess, and tapping a clue crosses it off. The game never says whether a guess is right.
+- After a miss, the types stay hidden. Watching how the rumor changed is extra evidence. Winning reveals everyone.
+- It's the same village as level 7 with the same types in each spot, but four of the six villagers have moved, so level 7 doesn't give it away.
+
+The other version considered was hiding where people stand instead of their types. It needs a way to move six people around, which is fiddly on a phone.
+
+**If levels 7 to 9 feel different from the first six,** the next version keeps two one-whisper levels as a warm-up, then mixes two whispers, swaps and rescues, and brings in the baker story.
 
 ## Approaches considered
 
