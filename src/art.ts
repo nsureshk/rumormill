@@ -10,7 +10,7 @@ export type Cutout = {
 type Ctx = CanvasRenderingContext2D;
 type Random = () => number;
 
-export const EDGE = 108; // how far full-width layers reach, enough for a wide desktop plus camera drift
+export const EDGE = 108; // how far full-width layers reach, enough for a wide desktop
 
 function paint(x0: number, y0: number, x1: number, y1: number, draw: (c: Ctx) => void, px = 14, detail = 1, bleed = 0.5, halo = 0): Cutout {
   const canvas = document.createElement('canvas');

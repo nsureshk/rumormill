@@ -4,7 +4,7 @@ import { createEdges, createPainter } from './watercolor';
 import type { Belief, Link } from './rules';
 
 // The village is one painting cut into layers. Each layer is scaled by its distance, so the
-// painting lines up exactly from the resting camera and only comes apart when the camera moves.
+// painting lines up exactly from where the camera sits.
 const CAMERA_Z = 20;
 const VIEW_HEIGHT = 78; // painting units visible top to bottom
 const CENTER_Y = 57;
@@ -31,6 +31,7 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#f8e6d2', 24, 190); // far washes are paler
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+  camera.position.z = CAMERA_Z; // never moves: a drifting background made a player nauseous
 
   /** Cutouts pivot on (px, py) in painting units, so they can hop, bob and pop from their base. */
   function place(cut: art.Cutout, x: number, y: number, z: number, px = 0, py = 0, map = paint(cut)) {
@@ -47,14 +48,14 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
   const layer = (cut: art.Cutout, z: number) => place(cut, 0, 0, z);
 
   for (const mesh of [layer(art.sky(), -95), layer(art.sun(), -90)]) mesh.material.fog = false;
-  const clouds = layer(art.clouds(), -70);
+  layer(art.clouds(), -70);
   layer(art.mountains(), -55);
   layer(art.hills(), -40);
   layer(art.mist(), -33);
   layer(art.backTown(), -27);
-  const backWater = layer(art.backWater(), -20);
+  layer(art.backWater(), -20);
   layer(art.midTown(), -13);
-  const frontWater = layer(art.frontWater(), -8);
+  layer(art.frontWater(), -8);
   layer(art.abutments(), -3.4); // just in front of the bridge, so its ends sit in the ground
   layer(art.nearBank(), -1);
   layer(art.frontBank(), 1.6);
@@ -92,10 +93,6 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
       return at(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t - Math.sin(t * Math.PI) * 1.2, A.z + (B.z - A.z) * t);
     })), 0.42, '#fffdf5', 1.7);
 
-  // Drifting lights at many distances fill the air between the layers.
-  const random = (from: number, to: number) => from + Math.random() * (to - from);
-  const lights = points(Array.from({ length: 46 }, () => at(random(-60, 60), random(24, 66), random(-14, 9))), 0.15, '#fffdf2', 5);
-
   const noteArt = art.notes.map((make) => {
     const cut = make();
     return { cut, map: paint(cut) };
@@ -109,22 +106,7 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
   const timer = new THREE.Timer();
   timer.connect(document);
   let now = 0;
-  const home = { eye: new THREE.Vector3(0, 0, CAMERA_Z), look: new THREE.Vector3(0, 0, 0) };
-  const want = { eye: home.eye.clone(), look: home.look.clone() };
-  const eye = home.eye.clone();
-  const look = home.look.clone();
   const headOf = (i: number) => at(SPOTS[i].x, SPOTS[i].y + HEAD, SPOTS[i].z + 0.1);
-
-  function moveCamera(point: THREE.Vector3 | null, closer = 0) {
-    if (!point || still.matches) {
-      want.eye.copy(home.eye);
-      want.look.copy(home.look);
-      return;
-    }
-    // Small moves only: everyone's label has to stay in the picture on a phone.
-    want.look.set(point.x * 0.12, point.y * 0.05, point.z);
-    want.eye.set(point.x * 0.3, point.y * 0.1, CAMERA_Z - closer);
-  }
 
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -153,20 +135,6 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     timer.update();
     const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
     now += dt;
-    const ease = 1 - Math.exp(-dt * 2.2);
-    eye.lerp(want.eye, ease);
-    look.lerp(want.look, ease);
-    camera.position.copy(eye);
-    if (!still.matches) {
-      camera.position.x += Math.sin(now * 0.45) * 1.15;
-      camera.position.y += Math.sin(now * 0.31) * 0.28;
-      clouds.position.x = Math.sin(now * 0.03) * 5;
-      backWater.position.x = Math.sin(now * 0.22) * 0.5;
-      frontWater.position.x = Math.sin(now * 0.28 + 1) * 0.5;
-      lights.position.set(Math.sin(now * 0.2) * 0.8, Math.sin(now * 0.33) * 0.4, 0);
-    }
-    camera.lookAt(look);
-
     people.forEach((mesh, i) => {
       const size = unit(SPOTS[i].z);
       const hop = Math.min((now - hopped[i]) / 0.45, 1);
@@ -225,14 +193,12 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     /** Shows a case as the player finds it: everyone's belief over their head and the bridge that came true. */
     openCase(beliefs: readonly Belief[], trueStep: number) {
       clearNotes();
-      moveCamera(null);
       setBridge(trueStep);
       beliefs.forEach((step, who) => step !== null && addNote(step, who));
     },
     /** A note flies to `who` from another villager, or from off screen. */
     tell(step: number, who: number, from: number | null) {
       addNote(step, who, from === null ? new THREE.Vector3(0, -2.5, CAMERA_Z - 7) : headOf(from));
-      moveCamera(headOf(who), 0.6);
     },
     hop(who: number) {
       hopped[who] = now;
@@ -240,13 +206,11 @@ export function createScene(canvas: HTMLCanvasElement, links: readonly Link[]) {
     showBridge(step: number) {
       clearNotes();
       setBridge(step);
-      moveCamera(at(0, 50, BRIDGE_Z), 1);
     },
     /** Back to before the rumor: no notes, and the bridge still broken. */
     reset() {
       clearNotes();
       setBridge(bridges.length - 1);
-      moveCamera(null);
     },
   };
 }
