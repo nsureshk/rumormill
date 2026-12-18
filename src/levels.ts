@@ -2,9 +2,14 @@ import type { Kind, Link, Whisper } from './rules';
 
 // Links join seats. Seat 0 of a star is the middle. In the rest, seats 0 to 5 are
 // top left, bottom left, middle left, middle right, top right and bottom right.
+// A lane leaves out the bottom right seat, and a bend the top right one.
 export const MAPS = {
   line: [[0, 1], [1, 2], [2, 3]],
   star: [[0, 1], [0, 2], [0, 3]],
+  loop: [[0, 1], [0, 2], [1, 5], [2, 3], [3, 4], [4, 5]],
+  lane: [[0, 1], [0, 2], [2, 3], [3, 4]],
+  bend: [[0, 1], [1, 4], [4, 3], [3, 2]], // seat 4 is bottom right
+  triangle: [[0, 1], [0, 2], [1, 2], [1, 5], [2, 3], [3, 4]],
   ring: [[0, 2], [1, 2], [2, 3], [3, 4], [3, 5], [1, 5]],
   hook: [[0, 2], [1, 2], [2, 3], [3, 4], [1, 5]],
   horseshoe: [[0, 2], [1, 2], [1, 5], [3, 5], [3, 4]],
@@ -44,32 +49,26 @@ export const levels: readonly Level[] = [
   {
     request: 'The village wants a stone bridge.',
     why: 'The fishmonger’s cart is far too heavy for wood.',
-    hint: 'Bram is an exaggerator, so rumors leave Bram one step juicier. Tap any villager to see who they talk to and what they’d say.',
-    goal: 2, kinds: ['gossip', 'exaggerator', 'gossip', 'gossip'], map: 'star', seats: [1, 0, 2, 3],
-  },
-  {
-    request: 'The village wants a golden bridge.',
-    why: 'The mayor has asked for something tasteful.',
-    hint: 'Same village, bigger ambitions. Remember, an exaggerator who can’t make a rumor any juicier tells nobody.',
-    goal: 3, kinds: ['gossip', 'exaggerator', 'gossip', 'gossip'], map: 'star', seats: [1, 0, 2, 3],
-  },
-  {
-    request: 'The village wants another golden bridge.',
-    why: 'Thieves carried off the last one.',
-    hint: 'Cleo is a liar and always says the opposite.',
-    goal: 3, kinds: ['gossip', 'gossip', 'liar', 'gossip'], map: 'star', seats: [2, 0, 1, 3],
+    hint: 'Exaggerators pass a rumor on one step juicier. Tap any villager to see who they talk to and what they’d say.',
+    goal: 2, kinds: ['gossip', 'exaggerator', 'exaggerator', 'gossip', 'exaggerator', 'exaggerator'], map: 'loop', seats: [0, 1, 2, 3, 4, 5],
   },
   {
     request: 'The village wants a wooden bridge.',
     why: 'The woodcutter has planks to sell.',
-    hint: 'A hermit believes a rumor but tells nobody. This time, you can swap two villagers before you whisper.',
-    goal: 1, kinds: ['hermit', 'exaggerator', 'hermit', 'hermit'], map: 'star', seats: [3, 0, 1, 2], swap: true,
+    hint: 'A liar always says the opposite: straw becomes solid gold, and wooden becomes stone.',
+    goal: 1, kinds: ['gossip', 'exaggerator', 'gossip', 'exaggerator', 'liar'], map: 'lane', seats: [3, 0, 1, 4, 2],
   },
   {
-    request: 'The village wants a straw bridge.',
-    why: 'The goats have asked very nicely.',
-    hint: 'Three exaggerators and one liar. You can swap two villagers before you whisper.',
-    goal: 0, kinds: ['exaggerator', 'exaggerator', 'exaggerator', 'liar'], map: 'star', seats: [1, 0, 2, 3], swap: true,
+    request: 'The village wants a golden bridge.',
+    why: 'The mayor has asked for something tasteful.',
+    hint: 'A hermit believes a rumor but tells nobody. This time, you can swap two villagers before you whisper.',
+    goal: 3, kinds: ['exaggerator', 'liar', 'exaggerator', 'liar', 'hermit'], map: 'bend', seats: [2, 0, 1, 4, 3], swap: true,
+  },
+  {
+    request: 'The village wants a stone bridge.',
+    why: 'The miller wants one the goats can’t eat.',
+    hint: 'Three liars and three hermits. You can swap two villagers before you whisper.',
+    goal: 2, kinds: ['liar', 'hermit', 'liar', 'hermit', 'hermit', 'liar'], map: 'triangle', seats: [5, 2, 0, 1, 3, 4], swap: true,
   },
   {
     request: 'The village wants a stone bridge.',
@@ -85,8 +84,8 @@ export const levels: readonly Level[] = [
   },
   {
     request: 'The village wants a straw bridge.',
-    why: 'The goats are back, and they’ve brought friends.',
-    hint: 'This time, you don’t know who’s who, but the clues give it away. Neighbors share a footpath. Tap a villager to pencil in a guess.',
+    why: 'The goats have asked very nicely.',
+    hint: 'This time, you don’t know who’s who, but the clues give it away. Neighbors share a footpath. Tap a villager to see their neighbors and pencil in a guess.',
     goal: 0, kinds: ['liar', 'gossip', 'gossip', 'exaggerator'], map: 'star', seats: [0, 1, 2, 3],
     clues: [
       'Dov heard wooden and said stone.',

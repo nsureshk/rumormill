@@ -21,6 +21,10 @@ const SIX: readonly Spot[] = [{ x: -17, y: 40 }, { x: -17, y: 24, aside: 6.2 }, 
 const SPOTS: Record<MapName, readonly Spot[]> = {
   line: [{ x: -17, y: 28.5 }, { x: -5.8, y: 32 }, { x: 6, y: 31.2 }, { x: 17, y: 28.5 }],
   star: [{ x: -5.7, y: 24.5 }, { x: -17, y: 31 }, { x: 5.8, y: 33 }, { x: 17, y: 30 }], // the middle seat stands in front
+  loop: SIX,
+  lane: SIX.slice(0, 5),
+  bend: [SIX[0], SIX[1], SIX[2], SIX[3], SIX[5]],
+  triangle: SIX,
   ring: SIX,
   hook: SIX,
   horseshoe: SIX,

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cameTrue, says, spread, type Belief, type Kind, type Whisper } from './rules.ts';
-import { levels, linksFor, trade, villagers, type Level } from './levels.ts';
+import { MAPS, levels, linksFor, trade, villagers, type Level } from './levels.ts';
 
 function outcome({ kinds, map, loose }: Level, seats: readonly number[], whispers: readonly Whisper[]): Belief {
   const beliefs: Belief[] = kinds.map(() => null);
@@ -20,7 +20,8 @@ function waysToTell({ kinds, loose }: Level, count: number): Whisper[][] {
 /** Every winning move, found by trying them all, and how many there were to try. */
 function solve(level: Level, count = level.whispers ?? 1) {
   const layouts: { swap: string; seats: readonly number[] }[] = [{ swap: '', seats: level.seats }];
-  if (level.swap) for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++)
+  const n = level.kinds.length;
+  if (level.swap) for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++)
     if (level.kinds[a] !== level.kinds[b]) layouts.push({ swap: `swap ${villagers[a]} ${villagers[b]}, `, seats: trade(level.seats, a, b) });
   const ways = waysToTell(level, count);
   const wins = layouts.flatMap(({ swap, seats }) => ways
@@ -31,11 +32,10 @@ function solve(level: Level, count = level.whispers ?? 1) {
 
 const answers = [
   ['Ada 1', 'Bram 1', 'Cleo 1', 'Dov 1'],
-  ['Bram 1'],
-  ['Bram 2'],
-  ['Cleo 0'],
-  ['swap Bram Dov, Bram 0'],
-  ['swap Bram Dov, Dov 3'],
+  ['Cleo 1'],
+  ['Dov 0'],
+  ['swap Bram Edda, Ada 2'],
+  ['swap Bram Finn, Cleo 1'],
   ['Cleo 2, Dov 1'],
   ['Ada 1, Bram 0'],
   ['Ada 3'],
@@ -49,8 +49,43 @@ answers.forEach((expected, i) => {
   test(`level ${i + 1} is won only by its trick`, () => assert.deepEqual(solve(levels[i]).wins, expected));
 });
 
-test('swap levels have 48 moves that use the swap', () => {
-  assert.deepEqual(levels.filter((level) => level.swap).map((level) => solve(level).withSwap), [48, 48]);
+test('swap levels have 160 and 216 moves that use the swap', () => {
+  assert.deepEqual(levels.filter((level) => level.swap).map((level) => solve(level).withSwap), [160, 216]);
+});
+
+/** The seats a player would try first: most neighbors, then closest to everyone. None if all seats are alike. */
+function middles(level: Level): number[] {
+  const links = MAPS[level.map];
+  const seats = level.seats.map((_, seat) => seat);
+  const distances = (from: number) => {
+    const far = new Map([[from, 0]]);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const [a, b] of links) for (const [u, v] of [[a, b], [b, a]]) {
+        if (far.has(u) && (far.get(v) ?? Infinity) > far.get(u)! + 1) far.set(v, far.get(u)! + 1), (grew = true);
+      }
+    }
+    return [...far.values()].reduce((sum, d) => sum + d, 0);
+  };
+  const score = seats.map((seat) => links.filter((link) => link.includes(seat as never)).length * 100 - distances(seat));
+  const best = seats.filter((seat) => score[seat] === Math.max(...score));
+  return best.length === seats.length ? [] : best;
+}
+
+test('from level 2, telling whoever stands in the middle never wins', () => {
+  for (const level of levels.slice(1).filter((level) => !level.whispers && !level.clues)) {
+    const layouts = [level.seats];
+    if (level.swap) for (let a = 0; a < level.kinds.length; a++) for (let b = a + 1; b < level.kinds.length; b++) layouts.push(trade(level.seats, a, b));
+    for (const seats of layouts) for (const seat of middles(level)) for (const step of [0, 1, 2, 3]) {
+      assert.notEqual(outcome(level, seats, [{ who: seats[seat], step }]), level.goal, `level ${levels.indexOf(level) + 1}`);
+    }
+  }
+});
+
+test('the middle is found: the star\'s hub, a lane\'s third seat, nobody on a loop', () => {
+  assert.deepEqual(middles(levels[7]), [0]);
+  assert.deepEqual(middles(levels[2]), [2]);
+  assert.deepEqual(middles(levels[1]), []);
 });
 
 test('two-whisper levels need both whispers', () => {

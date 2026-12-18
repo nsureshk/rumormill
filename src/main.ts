@@ -11,6 +11,9 @@ const clues = $('#clues');
 const rules = $<HTMLDialogElement>('#rules');
 const go = $<HTMLButtonElement>('#go');
 const next = $<HTMLButtonElement>('#next');
+const guessRow = $('#guess');
+const log = $<HTMLDetailsElement>('#log');
+const SAVED = 'rumor-mill-level';
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const list = new Intl.ListFormat('en');
 
@@ -62,6 +65,19 @@ for (const kind of KINDS) {
 }
 $('#help').onclick = () => rules.showModal();
 
+const guessButtons = [...KINDS, null].map((kind) => {
+  const button = add(guessRow, 'button');
+  if (kind) setText(button, kind);
+  else button.textContent = 'Not sure';
+  button.onclick = () => {
+    guesses[looking!] = kind;
+    showKinds();
+    prompt.textContent = explain(looking!);
+    show();
+  };
+  return button;
+});
+
 const people = villagers.map((name, who) => {
   const button = add($('#villagers'), 'button');
   const slip = add(button, 'span');
@@ -77,19 +93,30 @@ let trading = false;
 let partner: number | null = null; // the first villager tapped in a trade
 let whispers: readonly Whisper[] = []; // handed out, but not spreading yet
 let guesses: (Kind | null)[] = []; // pencilled in, on levels that hide the types
+let looking: number | null = null; // whose guess the guess buttons set
+let last: Belief[] = []; // what everyone believed at the end of the last try
+let tries = 0;
 let playing = false;
 let won = false;
 
 const level = () => levels[index];
 const links = () => linksFor(level().map, seats);
 const out = () => (level().loose ? [level().loose!, ...whispers] : whispers); // everything spreading from day 0
-const unused = () => (level().whispers ?? 1) - whispers.length;
+const most = () => level().whispers ?? 1;
+const unused = () => most() - whispers.length;
 const count = (n: number) => `${COUNTS[n]} whisper${n === 1 ? '' : 's'}`;
 const swapped = () => seats !== level().seats;
 
 function open(to: number) {
   index = to;
   won = false;
+  tries = 0;
+  last = [];
+  log.hidden = true;
+  history.replaceState(null, '', `#${to + 1}`);
+  try {
+    localStorage.setItem(SAVED, String(to + 1));
+  } catch {} // storage can be blocked, and then progress just isn't kept
   seats = level().seats;
   $('#level').textContent = `Level ${index + 1} of ${levels.length}`;
   title.textContent = level().request;
@@ -124,14 +151,15 @@ function showKinds() {
   const secret = level().clues && !won;
   people.forEach(({ sign, kind }, who) => {
     const shown = secret ? guesses[who] : level().kinds[who];
-    sign.innerHTML = shown ? icon(shown) : '';
-    kind.textContent = secret ? `${shown ?? ''}?` : shown ?? '';
+    sign.innerHTML = (shown ? icon(shown) : '') + (secret ? '?' : ''); // the ? stays when the type word is hidden on a phone
+    kind.textContent = shown ?? '';
   });
 }
 
 /** Another try. Villagers stay where the player put them. */
 function restart() {
   chosen = null;
+  looking = null;
   playing = won = false;
   whispers = [];
   scene.reset();
@@ -144,7 +172,11 @@ function restart() {
 function showWhispers() {
   scene.hold(out());
   const beliefs: Belief[] = level().kinds.map((_, who) => out().find((whisper) => whisper.who === who)?.step ?? null);
-  people.forEach(({ belief }, who) => (belief.textContent = beliefs[who] == null ? '' : rumors[beliefs[who]]));
+  people.forEach(({ belief }, who) => {
+    const was = beliefs[who] == null ? last[who] : null; // the last try's ending, as evidence, until they're told again
+    belief.textContent = beliefs[who] != null ? rumors[beliefs[who]] : was != null ? `was ${rumors[was]}` : '';
+    belief.classList.toggle('was', was != null);
+  });
   showBeliefs(level().loose ? beliefs : beliefs.map(() => null));
 }
 
@@ -159,18 +191,24 @@ function show() {
   });
   tiles.hidden = playing;
   clues.hidden = playing || !level().clues; // makes room for the story on a phone
+  guessRow.hidden = playing || looking === null;
+  if (looking !== null) {
+    $('#guess-who').textContent = `Pencil in ${villagers[looking]} as`;
+    guessButtons.forEach((button, i) => button.setAttribute('aria-pressed', String((KINDS[i] ?? null) === guesses[looking!])));
+  }
   next.hidden = true;
-  go.hidden = playing || !level().whispers;
+  go.hidden = playing;
   go.disabled = !out().length;
-  go.textContent = go.disabled ? 'Hand out your whispers first' : unused() ? `Let it spread with ${count(unused())} unused` : 'Let it spread';
+  go.textContent = go.disabled ? `Hand out your ${most() > 1 ? 'whispers' : 'whisper'} first` : unused() ? `Let it spread with ${count(unused())} unused` : 'Let it spread';
   $('#left').hidden = playing;
-  $('#left').textContent = unused() ? `You have ${count(unused())}${whispers.length ? ' left' : ''}.` : 'Both whispers are ready.';
+  $('#left').textContent = unused() ? `You have ${count(unused())}${whispers.length ? ' left' : ''}.` : most() > 1 ? 'Both whispers are ready.' : 'Your whisper is ready.';
   swap.hidden = playing || !level().swap;
   swap.textContent = swapped() ? 'Undo the swap' : trading ? 'Cancel the swap' : 'Swap two villagers';
 }
 
 function pick(step: number) {
   chosen = chosen === step ? null : step;
+  looking = null; // the next tap whispers, so the guess buttons get out of the way
   trading = false;
   partner = null;
   prompt.textContent = chosen === null
@@ -196,37 +234,34 @@ swap.onclick = () => {
 function tapVillager(who: number) {
   if (trading) return tradeWith(who);
   if (who === level().loose?.who && chosen !== null) prompt.textContent = `${villagers[who]} won’t listen. Tell someone else.`;
-  else if (level().whispers) handOut(who);
-  else if (chosen === null) consider(who);
-  else {
-    whispers = [{ who, step: chosen }];
-    play();
-  }
+  else handOut(who);
 }
 
-/** Says what a villager does. If that's hidden, pencils in the next guess first. */
+/** Says what a villager does. If that's hidden, offers the guess buttons for them. */
 function consider(who: number) {
-  if (level().clues) {
-    guesses[who] = KINDS[guesses[who] ? KINDS.indexOf(guesses[who]!) + 1 : 0] ?? null;
-    showKinds();
-  }
+  if (level().clues) looking = who;
   prompt.textContent = explain(who);
+  show();
 }
 
 /** Gives a villager one of the level's whispers, or takes it back. */
 function handOut(who: number) {
-  const others = whispers.filter((whisper) => whisper.who !== who);
+  let others = whispers.filter((whisper) => whisper.who !== who);
   if (chosen === null) {
     if (others.length === whispers.length) return consider(who);
     whispers = others;
     prompt.textContent = `You take back what you told ${villagers[who]}.`;
-  } else if (others.length === level().whispers) {
-    prompt.textContent = 'Both whispers are used. To take one back, put the rumor down and tap whoever has it.';
-    return;
   } else {
+    if (others.length === most()) {
+      if (most() > 1) {
+        prompt.textContent = 'Both whispers are used. To take one back, put the rumor down and tap whoever has it.';
+        return;
+      }
+      others = []; // a single whisper moves to whoever was tapped
+    }
     whispers = [...others, { who, step: chosen }];
     prompt.textContent = `${villagers[who]} will hear it’s ${rumors[chosen]}. `
-      + (whispers.length === level().whispers ? `Tap ${villagers[who]} again to take it back, or let it spread.` : 'One whisper left.');
+      + (unused() ? 'One whisper left.' : `Tap ${villagers[who]} again to take it back, or let it spread.`);
     chosen = null;
   }
   showWhispers();
@@ -274,20 +309,32 @@ function showBeliefs(beliefs: readonly Belief[]) {
   $('#count').textContent = `${believers(leading)} of ${total} believe it’s ${rumors[leading]}`;
 }
 
+/** Shows a line now, and keeps it in the list of what happened. */
+function say(text: string) {
+  prompt.textContent = text;
+  add(log.querySelector('ol')!, 'li', text);
+}
+
 async function play() {
   playing = true;
+  tries++;
   show();
   const { kinds, goal, loose } = level();
   const beliefs: Belief[] = kinds.map(() => null);
   scene.hold([]);
-  for (const { belief } of people) belief.textContent = '';
+  for (const { belief } of people) {
+    belief.textContent = '';
+    belief.classList.remove('was');
+  }
+  log.querySelector('ol')!.replaceChildren();
+  log.hidden = false;
   showBeliefs(beliefs);
   for (const [day, told] of spread(links(), kinds, out()).entries()) {
-    prompt.textContent = `Day ${day}: ` + told
+    say(`Day ${day}: ` + told
       .map(({ who, from, step }) => from === null && who === loose?.who
         ? `${villagers[who]} says it’s ${rumors[step]}`
         : `${from === null ? 'you tell' : `${villagers[from]} tells`} ${villagers[who]} it’s ${rumors[step]}`)
-      .join(', ') + '.';
+      .join(', ') + '.');
     for (const { who, from, step } of told) scene.tell(step, who, from);
     await wait(750);
     for (const { who, step } of told) {
@@ -299,24 +346,26 @@ async function play() {
     await wait(1050);
     for (const { who, step, over } of told) {
       if (over === undefined) continue;
-      prompt.textContent = `${villagers[who]} hears ${rumors[over]} and ${rumors[step]} on the same day, and believes the juicier one.`;
+      say(`${villagers[who]} hears ${rumors[over]} and ${rumors[step]} on the same day, and believes the juicier one.`);
       await wait(2600);
     }
   }
   // Say why a rumor stopped early.
   for (const [who, step] of beliefs.entries()) {
     if (step === null || says(kinds[who], step) !== null || neighbors(who).every((i) => beliefs[i] !== null)) continue;
-    prompt.textContent = level().clues ? `${villagers[who]} says nothing to anyone.` : kinds[who] === 'hermit' ? `${villagers[who]} keeps it to themselves.` : `${villagers[who]} can’t top ${rumors[step]}, so tells nobody.`;
+    say(level().clues ? `${villagers[who]} says nothing to anyone.` : kinds[who] === 'hermit' ? `${villagers[who]} keeps it to themselves.` : `${villagers[who]} can’t top ${rumors[step]}, so tells nobody.`);
     await wait(2000);
   }
   const result = cameTrue(beliefs);
   won = result === goal;
+  last = beliefs;
   if (result !== null) scene.showBridge(result);
   if (won) showKinds();
-  const last = index + 1 === levels.length;
-  prompt.textContent = (result === null ? 'Too few people believe the same thing, so no bridge appears.' : endings[result])
-    + (won ? (last ? ' That was the last level!' : ' Just what they asked for!') : ` They asked for ${rumors[goal]}.${unused() ? ` You still had ${count(unused())} left.` : ''}`);
-  next.textContent = !won ? 'Try again' : last ? 'Play again from level 1' : 'Next level';
+  const final = index + 1 === levels.length;
+  say((result === null ? 'Too few people believe the same thing, so no bridge appears.' : endings[result])
+    + (won ? (final ? ' That was the last level!' : ' Just what they asked for!') : ` They asked for ${rumors[goal]}.${unused() ? ` You still had ${count(unused())} left.` : ''}`));
+  if (won) prompt.append(tries === 1 ? ' Solved on the first try!' : ` Solved in ${COUNTS[tries] ?? tries} tries.`);
+  next.textContent = !won ? 'Try again' : final ? 'Play again from level 1' : 'Next level';
   next.hidden = false;
   next.focus({ preventScroll: true });
 }
@@ -343,7 +392,11 @@ try {
     button.style.height = `${height}px`;
     slip.style.marginLeft = `${Math.min(Math.max(middle, 45), $('#stage').clientWidth - 45) - middle}px`; // names stay on screen
   }));
-  const asked = Number(location.hash.slice(1)); // index.html#7 opens level 7
+  let saved = '';
+  try {
+    saved = localStorage.getItem(SAVED) ?? '';
+  } catch {} // blocked storage starts at level 1
+  const asked = Number(location.hash.slice(1) || saved); // index.html#7 opens level 7
   open(levels[asked - 1] ? asked - 1 : 0);
 } catch (error) {
   console.error(error);
