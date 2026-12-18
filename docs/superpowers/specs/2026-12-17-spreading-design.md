@@ -1,90 +1,139 @@
-# The spreading game: design
+# Rumor Mill: design
 
-Dec 17, 2026 · Approved Dec 17, 2026 · Replaces [the Inquiry](2026-12-16-inquiry-design.md)
+Dec 18, 2026 · Replaces [the Inquiry](2026-12-16-inquiry-design.md) · Contains the answer to every level
 
-## What this is and why
+## What it is
 
-The player spreads a rumor instead of working out who started one. Where villagers stand is part of the difficulty: the same four people can be an easy level or a tricky one. Early levels have fixed places. Later ones let the player swap two villagers.
+A village where anything more than half the people believe comes true. The player spreads a rumor about the broken bridge to get the bridge the village asked for. Rumors change as they travel, so the player usually has to say the wrong thing to the right person.
+
+Where villagers stand is part of the puzzle: the same four people can make an easy level or a hard one. Later levels add a second whisper, a rumor that's already loose, and hidden types that clues give away.
 
 ## How a level plays
 
-1. Read the request, for example "The village wants a stone bridge". Everyone's type and who talks to whom are in view.
-2. Pick a rumor, then tap the villager who hears it first. On swap levels, two villagers can trade places once before that.
-3. Watch it spread, one day at a time.
-4. If more than half the village believes one version, that bridge appears. If it isn't the one requested, the player gets its joke ending and tries again. Tries are unlimited.
+1. Read the request, for example "The village wants a stone bridge."
+2. Work out who is who. On most levels, types are shown. On clue levels they are hidden, and the player pencils in guesses.
+3. Pick a rumor and tap who hears it. On swap levels, two villagers can first trade places. On two-whisper levels, whispers are handed out first, can be taken back, then all spread together when the player taps **Let it spread**.
+4. Watch it spread, one day at a time.
+5. If more than half the village believes one version, that bridge appears with its joke. If it isn't the one requested, the player tries again. Tries are unlimited.
 
-Tapping a villager before picking a rumor shows who they talk to and what they would say. An exaggerator passes a rumor on one step juicier, a liar flips it, a gossip repeats it. A **hermit**, the only new type, believes it and tells nobody.
+## Rules
 
-## The six levels
+- **Ladder:** from plain to juicy, the bridge is straw, wooden, stone or solid gold.
+- **Neighbors** are villagers who share a footpath.
+- **Day 0:** whispers land, and any loose rumor starts too. Each day after, everyone who has just heard a rumor tells their neighbors once, in their own version.
+- **First heard wins.** If two versions arrive on the same day, the juicier one wins, and the game says so when it happens.
+- **Coming true:** more than half the village believes the same version. Exactly half isn't enough.
 
-| Level | Request | Layout | Trick | Winning moves |
+| Type | Symbol | Passes on | Puzzle role |
+| --- | --- | --- | --- |
+| Gossip | → | Exactly what they heard | Carries a rumor unchanged |
+| Exaggerator | →⁺ | One step juicier. Hearing solid gold, they can't top it and tell nobody | Whisper less than you want. Stops gold |
+| Liar | ↩ | The opposite: straw ↔ solid gold, wooden ↔ stone | Whisper the opposite of what you want |
+| Hermit | ✕ | Nothing. They believe it and tell nobody | A dead end that still counts |
+
+What a villager believes and what they pass on can differ: an exaggerator who hears wooden believes wooden but says stone.
+
+## The levels
+
+| Level | Request | What's new | Trick | Winning moves |
 | --- | --- | --- | --- | --- |
-| 1 | Wooden | Line of gossips | Learn how rumors spread | 4 of 16 |
-| 2 | Stone | Exaggerator in the middle, gossips around | Tell them wooden | 1 of 16 |
-| 3 | Gold | Same as level 2 | Gold stops with them, so tell them stone | 1 of 16 |
-| 4 | Gold | Liar in the middle, gossips around | Tell them straw | 1 of 16 |
-| 5 | Wooden | Hermit in the middle; an exaggerator and two hermits around | Swap them, then tell the exaggerator straw | 1 of 48 with a swap, none without |
-| 6 | Straw | Exaggerator in the middle; a liar and two exaggerators around | Swap them, then tell the liar gold | 1 of 48 with a swap, none without |
+| 1 | Wooden | Four gossips in a line | Rumors spread and come true | 4 of 16 |
+| 2 | Stone | An exaggerator in the middle | Tell them wooden | 1 of 16 |
+| 3 | Gold | Same village | Gold stops with them, so tell them stone | 1 of 16 |
+| 4 | Gold | A liar in the middle | Tell them straw | 1 of 16 |
+| 5 | Wooden | Hermits, and a swap | Swap the exaggerator into the middle, then tell them straw | 1 of 48 that use the swap; none without |
+| 6 | Straw | A swap | Swap the liar into the middle, then tell them gold | 1 of 48 that use the swap; none without |
+| 7 | Stone | Six villagers, two whispers | The plain truth to the gossip in one corner, wooden to the exaggerator in the other | 1 of 240 |
+| 8 | Wooden | A loose rumor: Dov says stone | Head it off at Ada with wooden, and start straw from Bram | 1 of 160 |
+| 9 | Straw | Hidden types, three clues | The clues show Ada is the liar, so tell her gold | 1 of 16 |
+| 10 | Wooden | Hidden types, four clues, two whispers | Find the one gossip and tell them the plain truth | 4 of 240 |
+| 11 | Gold | Hidden types, five clues, new footpaths | Tell a liar straw, and send gold the other way | 2 of 240 |
 
-Swaps between two villagers of the same type change nothing and aren't counted. From level 2 on, telling anyone the requested version itself never wins. The tests prove all of this by trying every move.
+Each level's story line, such as "The goats have asked very nicely", is in `src/levels.ts`.
 
-## Two test levels
+### Clue levels
 
-Added the same day, because six levels already felt repetitive. On levels 2 to 6 the answer is always "tell the person in the middle", so only the words change. In 300 generated levels of each kind, telling the best-connected villagers solved all of those with four villagers and one whisper, 78% with seven villagers and one whisper, and 7% with six villagers and two whispers. The second whisper matters more than the extra characters.
+The player is told how many of each type live in the village, then gets the clues. Most clues are about types and neighbors, like Einstein's puzzle: "The liar stands next to Dov." Some use the rumor rules: "Dov heard wooden and said stone." Two types fit each of those, so they narrow things down without giving the answer.
 
-| Level | Request | Kind | Trick | Winning moves |
+| Level | Villagers | Clues | Possible arrangements | Clues to combine before anyone is certain |
 | --- | --- | --- | --- | --- |
-| 7 | Stone | Two whispers, six villagers | Exact words for the gossip, milder words for the exaggerator in the opposite corner | 1 of 240 |
-| 8 | Wooden | Rescue: Dov is already saying stone | Block Dov's neighbor, and start your own rumor from Bram | 1 of 160 |
+| 9 | 4 | 3 | 12 | 2 |
+| 10 | 6 | 4 | 120 | 3 |
+| 11 | 6 | 5 | 180 | 3 |
 
-Whispers are handed out first and can be taken back, then they all spread together. If two versions reach someone on the same day, they believe the juicier one, and the game says so when it happens. In a rescue, the player can let the bad rumor spread alone to see what it does.
+- Tapping a villager cycles through guesses, and tapping a clue crosses it off. The game never says whether a guess is right.
+- After a miss, the types stay hidden. How the rumor changed is extra evidence. Winning reveals everyone.
+- Level 10 uses level 7's village with the same types in each spot, but four of the six villagers have moved, so level 7 doesn't give it away.
 
-## Levels with clues
+## What every level must pass
 
-Level 10 borrows from the Einstein puzzle. Types are hidden. The player is told the cast (one gossip, three exaggerators, one liar, one hermit) and gets four clues:
+The tests in `src/levels.test.ts` try every possible move on every level, and fail if any of these breaks:
 
-1. The hermit stands next to three people.
-2. Bram stands next to the gossip.
-3. The gossip and the hermit are not neighbors.
-4. The liar stands next to Dov.
+- The only winning moves are the ones listed above.
+- On one-whisper levels from 2 on, telling someone the requested version never wins.
+- Swap levels can't be won without the swap. Two-whisper levels can't be won with one whisper.
+- Left alone, the loose rumor comes true.
+- On clue levels, exactly one arrangement fits, and removing any clue leaves more than one.
 
-Exactly one of 120 arrangements fits, and every clue is needed. The request is a wooden bridge with two whispers. 4 of 240 moves win, and all four tell Edda, the gossip, the plain truth.
+**Why levels 7 to 11 exist.** On levels 2 to 6 the answer is always "tell the person in the middle", so only the words change, and the first player found them repetitive. In 300 generated levels of each kind, telling the best-connected villagers solved every level with four villagers and one whisper, 78% with seven villagers and one whisper, and 7% with six villagers and two whispers. A second whisper does more than extra characters.
 
-- Tapping a villager pencils in a guess, and tapping a clue crosses it off. The game never says whether a guess is right.
-- After a miss, the types stay hidden. Watching how the rumor changed is extra evidence. Winning reveals everyone.
-- It's the same village as level 7 with the same types in each spot, but four of the six villagers have moved, so level 7 doesn't give it away.
+## The screen
 
-**Levels 9 and 11** came next, because the first player had seen level 10's answer and had missed that it has two whispers. The number of whispers left is now always on screen.
+```
+  Level 11 of 11                         [Help]
+  The village wants a solid gold bridge.
+  The treasurer has stopped asking why.
 
-| Level | Villagers | Clues | Arrangements | Clues to combine before anyone is certain | Winning moves |
-| --- | --- | --- | --- | --- | --- |
-| 9 | 4 | 3 | 12 | 2 | 1 of 16 |
-| 10 | 6 | 4 | 120 | 3 | 4 of 240 |
-| 11 | 6, new footpaths | 5 | 180 | 3 | 2 of 240 |
+  ┌ the painting ─────────────────────────────┐
+  │  Dov →     Finn →⁺    Cleo      Bram      │
+  │  gossip?   exaggerator?  ?      ?         │
+  │    footpaths join neighbors               │
+  └───────────────────────────────────────────┘
+  [ 0 of 6 believe it's solid gold   ¦        ]
+  What just happened, or what to do next
+  In the village: one → gossip, two →⁺ exaggerators, …
+  1. Finn heard solid gold and told nobody.
+  …
+  You have two whispers.
+  [straw] [wooden] [stone] [solid gold]
+  [ Let it spread ]
+```
 
-Both new levels include a clue about the rumor rules, such as "Dov heard wooden and said stone". Two types fit each one, so it narrows things down without giving the answer. Answers are in `src/levels.test.ts`.
+- **Labels** under each villager show their name, their symbol, their type (or the player's guess) and, once they've heard something, what they believe. A note over their head shows the same in a picture.
+- **The bar** follows whichever version has the most believers, with a mark at half.
+- **The whispers left** are always shown above the rumors, and **Let it spread** says when one is still unused.
+- **Help** holds the table of who says what and the spreading rules. It isn't on the page.
+- **On a phone held upright**, the painting stays pinned at the top while the rest scrolls under it. **On a wider screen**, the painting sits on the left and the level on the right.
 
-The other version considered was hiding where people stand instead of their types. It needs a way to move six people around, which is fiddly on a phone.
+## Art
 
-**If levels 7 to 11 feel different from the first six,** the next version keeps two one-whisper levels as a warm-up, then mixes two whispers, swaps and rescues, and brings in the baker story.
+A watercolor village, painted in code and turned into watercolor by the graphics card once at load: pooled pigment at the edges of each wash, colors that bleed, paper grain, and a torn edge where the painting meets the page. It needs no image files.
 
-## Showing the rules
-
-The first player found the types too much to keep in mind, so each has a symbol: a straight arrow for a gossip, an arrow with a plus for an exaggerator, an arrow turned back for a liar, and a cross for a hermit. They sit beside villagers' names, including pencilled guesses, and in front of the type wherever a clue names one. The full table of who says what lives behind the Help button, not on the page.
-
-## Approaches considered
-
-| Approach | Trade-off |
-| --- | --- |
-| **Six levels, bridge story only (chosen)** | Shows quickly whether swapping is fun, with almost no new art |
-| All 13 levels from the design notes, plus swapping | More game, but needs new villagers and four more stories first |
-| Keep the Inquiry beside it | Nothing lost, but two sets of rules to learn |
+Six villagers, each with a different outline so nobody is told apart by color alone: Ada (gray bun, glasses, egg basket), Bram (straw hat, beard, pitchfork), Cleo (pointed hood, flowers), Dov (flat cap, mustache, bread), Edda (auburn curls, a ginger-and-white cat) and Finn (yellow rain hat, gray beard, a fish).
 
 ## Constraints
 
-- **The background and camera never move.** Drifting scenery made the first player nauseous.
-- It works on a phone held upright, by tap or keyboard, with a screen reader, and with reduced motion on. Color is never the only clue.
+- **The background and camera never move.** Drifting scenery made the first player nauseous. Only villagers and notes move: hops, flying notes, and walking during a swap.
+- It works on a phone held upright, by tap or keyboard, and with reduced motion on. Color is never the only clue.
+- Every level is proven by the tests before it ships.
 
-## Not in this version
+## Decisions so far
 
-Saved progress, seals, hints, a level menu, the daily puzzle, sharing, other villager types and other stories.
+| Date | Decision | Why |
+| --- | --- | --- |
+| Dec 16 | Try the Inquiry: work out who started a rumor | Aimed at deduction fans |
+| Dec 17 | Back to spreading rumors, with placement as difficulty | The player preferred causing the rumor to explaining it |
+| Dec 17 | The player does the placing: fixed spots first, swaps later | The player's choice |
+| Dec 17 | Add two whispers and loose rumors | Six one-whisper levels felt repetitive |
+| Dec 17 | Hide types and give clues, instead of hiding places | Builds on what exists. Moving six people around is fiddly on a phone |
+| Dec 17 | A symbol for each type, with the rules table in Help | Keeping the rules in mind got in the way of solving |
+
+## Not built yet
+
+Saved progress, a level menu, hints, seals, the daily puzzle, sharing, other villager types (grumps, skeptics, the mayor) and other stories, such as the baker. For now, `index.html#7` opens level 7 directly.
+
+## Open questions
+
+- **Is the whispering still interesting once the types are known?** If it feels like a formality, the two halves of a clue level need tying together more tightly.
+- **What order for the full game?** Probably two quick one-whisper levels, then a mix of swaps, two whispers, loose rumors and clue levels, with the baker story bringing new pictures and jokes.
+- **Same-day ties:** the juicier version winning is explained when it happens, but no level teaches it on purpose yet.

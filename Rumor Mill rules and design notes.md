@@ -2,6 +2,8 @@
 
 Dec 16, 2026 · @W/e
 
+> **Dec 18:** the game now being built is described in [the spreading game design](docs/superpowers/specs/2026-12-17-spreading-design.md). Where the two differ, that one is current. In particular, hidden types are back, revealed by clues, and the levels below are not built yet.
+
 ## Premise and core loop
 
 In this village, anything more than half the people believe becomes real. The player whispers a rumor and lets it spread. Rumors change as they travel, so you whisper the wrong thing in order to get the right one.
